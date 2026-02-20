@@ -1,115 +1,258 @@
-/* Container for all orders */
+/* ===============================
+   PAGE BACKGROUND
+================================ */
+body {
+  background: #f5f7fa;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ===============================
+   GRID LAYOUT
+================================ */
 .order-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 16px;
+  max-width: 1400px;
+  margin: 0px auto;
+  padding: 0px;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 24px;
 }
 
-/* Individual order card */
+/* ===============================
+   CARD
+================================ */
 .order-card {
-  flex: 1 1 calc(33% - 32px);
-  background-color: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  padding: 10px;
-  min-width: 300px;
-  max-width: 320px;
-  display: flex;
-  flex-direction: column;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  transition: 0.25s ease;
 }
 
-/* Order header */
+.order-card:hover {
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+  transform: translateY(-4px);
+}
+
+/* ===============================
+   HEADER
+================================ */
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .order-header h2 {
   margin: 0;
-  font-size: 1.2rem;
-  color: #333;
+  font-size: 18px;
+  font-weight: 600;
 }
 
-
-.status {
-  font-weight: bold;
-  padding: 4px 10px;
+/* ===============================
+   BUTTON
+================================ */
+.toggle-btn {
+  background: #4f46e5;
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.toggle-btn:hover {
+  background: #4338ca;
+}
+
+/* ===============================
+   STATUS
+================================ */
+.status {
   display: inline-block;
-  text-transform: capitalize;
+  margin-top: 10px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 20px;
 }
 
-/* Pending = Yellow */
 .status.pending {
-  color: #b08900;
-  background-color: #fff3cd;
-  border: 1px solid #ffe69c;
+  background: #fff8e1;
+  color: #b78103;
 }
 
-/* Delivered = Green */
 .status.delivered {
-  color: #0f5132;
-  background-color: #d1e7dd;
-  border: 1px solid #badbcc;
+  background: #e6f4ea;
+  color: #1e7e34;
 }
 
-/* Canceled = Red */
-.status.canceled, .status.cancelled, .status.failed {
-  color: #842029;
-  background-color: #f8d7da;
-  border: 1px solid #f5c2c7;
+.status.canceled,
+.status.cancelled,
+.status.failed {
+  background: #fdecea;
+  color: #b02a37;
 }
 
-/* Shipping info */
+/* ===============================
+   EXPAND SECTION
+================================ */
+.expand-section {
+  margin-top: 15px;
+  display: none;
+}
+
+.expand-section.open {
+  display: block;
+}
+
+/* ===============================
+   SHIPPING
+================================ */
 .shipping-address {
-  margin: 10px 0;
-  font-size: 0.95rem;
+  font-size: 14px;
   color: #555;
 }
 
 .shipping-address h3 {
-  margin-bottom: 4px;
-  font-size: 1rem;
-  color: #333;
+  margin-bottom: 6px;
+  font-size: 15px;
 }
 
-/* Divider */
-hr {
-  border: 0;
-  border-top: 1px solid #eee;
-  margin: 12px 0;
+/* ===============================
+   ORDER ITEMS
+================================ */
+.order-items {
+  margin-top: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
+.order-item {
+  background: #f9fafb;
+  border-radius: 10px;
+  padding: 12px;
+  border: 1px solid #eee;
+}
 
-/* Product image */
+.order-item .row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .product-img {
-  width: 100px;
+  width: 120px;
   height: 100px;
   object-fit: cover;
   border-radius: 8px;
 }
 
-
-.product-name {
-  font-weight: bold;
-  font-size: 1rem;
-  margin-bottom: 4px;
+.item-info {
+  flex: 1;
+  font-size: 14px;
 }
 
-/* Variations horizontal scroll */
+/* ===============================
+   VARIATIONS
+================================ */
 .variation-scroll {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   overflow-x: auto;
-  padding-top: 8px;
+  margin-top: 10px;
 }
 
 .variation-card {
-  min-width: 85px;
-  background-color: #fff;
-  border-radius: 6px;
-  padding: 3px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
-  text-align: center;
-  flex-shrink: 0;
-  font-size: 0.85rem;
+  min-width: 100px;
+  background: #ffffff;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 12px;
+}
+
+/* =============================
+   SKELETON LOADING
+============================= */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 25%,
+    #e0e0e0 50%,
+    #f0f0f0 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+/* =============================
+   STATUS BADGE ANIMATION
+============================= */
+.status {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  animation: pulse 2s infinite;
+}
+
+.status.pending {
+  background: linear-gradient(135deg, #ffe9a8, #ffc107);
+  color: #7a5600;
+}
+
+.status.delivered {
+  background: linear-gradient(135deg, #b8f2c4, #28a745);
+  color: #0f5132;
+}
+
+.status.canceled,
+.status.cancelled,
+.status.failed {
+  background: linear-gradient(135deg, #f8b4b4, #dc3545);
+  color: #6a1a21;
+}
+
+
+/* Shine Effect */
+.status::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,0.6) 50%,
+    rgba(255,255,255,0) 100%
+  );
+  transform: skewX(-25deg);
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0,0,0,0.2); }
+  70% { box-shadow: 0 0 0 8px rgba(0,0,0,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+}
+
+.status.pending { background: #fff3cd; color: #b08900; }
+.status.delivered { background: #d1e7dd; color: #0f5132; }
+.status.canceled,
+.status.cancelled,
+.status.failed { background: #f8d7da; color: #842029; }
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 /* Empty container */
@@ -122,121 +265,3 @@ hr {
   color: #999;
 }
 
-/* Responsive */
-@media (max-width: 992px) {
-  .order-card {
-    flex: 1 1 calc(45% - 32px);
-  }
-}
-
-@media (max-width: 576px) {
-  .order-card {
-    flex: 1 1 100%;
-    max-width: none;
-  }
-
-  .order-item {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .product-img {
-    margin-bottom: 8px;
-  }
-}
-
-.order-container {
-  display: flex;
-  flex-wrap: wrap; /* Allow cards to wrap onto the next line as needed */
-  margin-bottom: 60px
-}
-
-.order-card {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 16px;
-  margin: 9px; /* Space out the cards */
-  background-color: #fff;
-  flex: 1 1 calc(30% - 18px); /* Grow to fill space, shrink if needed */
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  min-width: 348px; /* Prevent the card from getting too small */
-  max-width: 348px; /* Set a maximum width if needed */
-}
-
-.order-items {
-  margin-top: 16px;
-}
-
-.order-item {
-  display: flex;
-  align-items: center;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.product-img {
-  width: 120px;
-  height: 100px;
-  object-fit: cover;
-  margin-right: 16px;
-  border-radius: 8px;
-}
-
-.item-details {
-  flex: 1;
-}
-
-.cont-empty {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 60vh;
-}
-
-
-.order-items {
-  overflow-x: auto;
-  white-space: nowrap;
-}
-
-.scroll-container {
-  display: flex;
-  gap: 1rem; /* Spacing between items */
-}
-
-.order-item {
-  display: inline-block;
-  min-width: 310px; /* Adjust based on item width */
-  box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  background-color: #fff;
-  padding: 1rem;
-  /* border: #697574 1px solid; */
-}
-
-
-
-.variation-scroll {
-  display: flex;
-  overflow-x: auto;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
-
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .order-card {
-      flex: 1 1 calc(45% - 24px); /* Two cards per row */
-  }
-}
-
-@media (max-width: 576px) {
-  .order-card {
-      flex: 1 1 100%; /* Stack cards on smaller screens */
-      max-width: none; /* Remove max-width constraint */
-  }
-}

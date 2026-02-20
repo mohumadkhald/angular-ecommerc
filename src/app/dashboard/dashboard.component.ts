@@ -39,7 +39,7 @@ import { MatProgressSpinner } from "@angular/material/progress-spinner";
     CommonModule,
     RouterModule,
     MatProgressSpinner
-],
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
@@ -86,18 +86,16 @@ export class DashboardComponent implements OnInit {
           });
           this.dashboardService.loadCounts();
 
-          // this.fetchUserCount();
-          // this.usersService.getUsersCount().subscribe((count) => {
-          //   this.userCount = count;
-          // });
-
           this.dashboardService.counts$.subscribe((counts: Counts) => {
             this.userCount = counts.users;
             this.subCatsCount = counts.subCategories;
             this.prodsCount = counts.products;
             this.catsCount = counts.categories;
             this.ordersCount = counts.orders;
-            this.loading = false;
+            if(this.userCount !== 0  || this.subCatsCount !== 0 || this.prodsCount !== 0 || this.catsCount !== 0 || this.ordersCount !== 0) {
+              this.loading = false;
+            }
+
           });
         }
       }

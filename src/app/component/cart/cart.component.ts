@@ -35,7 +35,7 @@ import { MatProgressSpinner } from "@angular/material/progress-spinner";
     ReactiveFormsModule,
     CapitalizePipe,
     MatProgressSpinner
-],
+  ],
   selector: 'app-cart',
   templateUrl: './cart.component.html',
   styleUrls: ['./cart.component.css'],
@@ -261,6 +261,7 @@ export class CartComponent implements OnInit, OnDestroy {
       this.submitOrder();
     } else {
       // Address form is not valid, open the address modal
+      this.showCheckoutModal = false;
       this.openAddressModal();
     }
   }
@@ -273,12 +274,12 @@ export class CartComponent implements OnInit, OnDestroy {
         address: this.addressForm.value,
         orderDate: new Date().toISOString(),
       };
-
       this.http.post(`${this.apiUrl}/orders`, order).subscribe(
+
         (response) => {
-          console.log('Order submitted successfully', response);
-          this.toastService.add('Order Success', 'success');
+          // console.log('Order submitted successfully', response);
           this.loadCartItems();
+          this.toastService.add('Order Success', 'success');
         },
         (error) => {
           console.log('Error submitting order', error);
@@ -289,7 +290,7 @@ export class CartComponent implements OnInit, OnDestroy {
   }
 
   private handleOrderError(errors: any) {
-    console.log('Order Errors:', errors);
+    // console.log('Order Errors:', errors);
     const productIssues = Object.keys(errors).map((key) => ({
       title: key,
       message: errors[key].message,

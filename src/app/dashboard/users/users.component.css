@@ -30,6 +30,24 @@
   margin-right: 8px; /* Add space between buttons */
 }
 
+/* =====================================================
+   PAGINATION
+===================================================== */
+.pagination {
+  cursor: pointer;
+}
+
+.pagination .page-link {
+  font-size: 0.9rem;
+}
+
+.span-name {
+  visibility: hidden;
+}
+
+
+
+
 /* =========================
    RESPONSIVE MODE
 ========================= */

@@ -26,7 +26,7 @@ export class SubcategoriesComponent {
   subCategoryCounts: { [key: string]: number } = {};
    /* -------- Pagination -------- */
   currentPage = 1;
-  pageSize = 6; // rows per page
+  pageSize = 1; // rows per page
   totalPages = 0;
   loading: boolean = true;
   constructor(

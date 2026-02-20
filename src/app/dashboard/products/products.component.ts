@@ -96,7 +96,7 @@ export class ProductsComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       this.currentPage = +params['page'] || 1;
-      this.currentElementSizeOption = params['pageSize'] || '20';
+      this.currentElementSizeOption = params['pageSize'] || '10';
       this.sortBy = params['sortBy'] || 'createdAt';
       this.sortDirection = params['sortDirection'] || 'desc';
       this.currentSubCat = params['categoryTitle'] || '';

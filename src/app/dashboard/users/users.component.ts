@@ -27,7 +27,7 @@ export class UsersComponent implements OnInit, OnDestroy {
   users: any[] = [];
   token: any = '';
   currentPage = 1;
-  totalPages: number[] = [];
+  totalPages!: number;
   private authSubscription!: Subscription;
   loading: boolean = true;
 
@@ -59,6 +59,7 @@ export class UsersComponent implements OnInit, OnDestroy {
     this.usersService.getUsers(page, pageSize).subscribe((res) => {
       this.users = res.content;
       this.loading = false;
+      this.totalPages = res.totalPages;
     });
   }
   deleteUser(userId: number): void {
@@ -100,8 +101,12 @@ export class UsersComponent implements OnInit, OnDestroy {
     );
   }
 
-  onPageChange(page: number): void {
-    this.fetchUsers(page - 1);
+
+  changePage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+      this.fetchUsers(this.currentPage - 1);
+    }
   }
 
   auth(): boolean {

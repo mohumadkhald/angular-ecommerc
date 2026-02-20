@@ -1,4 +1,4 @@
-<div *ngIf="orders && orders.length > 0; else noOrders">
+<div class="mb-5" *ngIf="orders && orders.length > 0; else noOrders">
     <div class="order-container">
         <div *ngFor="let order of orders" class="order-card">
 
@@ -34,8 +34,8 @@
                 <div *ngFor="let item of order.orderItems" class="order-item">
 
                     <div class="row">
-                        <img [src]="item.img" alt="{{ item.productName }}" class="col-8 product-img" />
-                        <div class="offset-1 col-3 item-info">
+                        <img [src]="item.img" alt="{{ item.productName }}" class="product-img" />
+                        <div class="offset-2 col-3 item-info">
                             <p class="product-name">{{ item.productName }}</p>
                             <p>Price: ${{ item.price }}</p>
                             <p>Discount: {{ item.discount }} %</p>
