@@ -14,8 +14,8 @@ export class ConfigService {
   // private apiUri = 'http://localhost:8443/api';
   // private apiUri = 'https://192.168.49.2:30001/api';
 
-  private apiUri = 'https://ecommerce-autumn-darkness-1168.fly.dev/api';
-  private apiUrl = 'https://ecommerce-autumn-darkness-1168.fly.dev';
+  private apiUri = 'https://ecommerce-ivory-smoke-4352.fly.dev/api';
+  private apiUrl = 'https://ecommerce-ivory-smoke-4352.fly.dev';
   getApiUri(): string {
     return this.apiUri;
   }
