@@ -1,0 +1,123 @@
+<div class="coupon-modal" [attr.data-mode]="themeService.mode"
+     [style.--theme-accent]="themeService.accentColor" [style.--theme-gradient]="themeService.gradient">
+  <header class="coupon-modal-header">
+    <div class="modal-heading">
+      <span class="modal-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+      <div>
+        <p class="modal-eyebrow">{{ languageService.t('dashboard.couponModal.eyebrow') }}</p>
+        <h2>{{ languageService.t(coupon ? 'dashboard.couponModal.editTitle' : 'dashboard.couponModal.addTitle') }}</h2>
+        <p class="modal-subtitle">{{ languageService.t('dashboard.couponModal.subtitle') }}</p>
+      </div>
+    </div>
+    <button type="button" class="modal-close" [attr.aria-label]="languageService.t('dashboard.couponModal.close')"
+            (click)="modal.dismiss()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <form (ngSubmit)="save()" class="coupon-form">
+    <div class="coupon-modal-body">
+      <section class="form-section">
+        <div class="form-section-heading">
+          <span><i class="fa-solid fa-tag" aria-hidden="true"></i></span>
+          <h3>{{ languageService.t('dashboard.couponModal.details') }}</h3>
+        </div>
+        <div class="form-grid">
+          <div class="form-field form-field--full">
+            <label for="couponCode">{{ languageService.t('dashboard.couponModal.code') }} <span>*</span></label>
+            <input id="couponCode" type="text" dir="ltr" class="coupon-input coupon-code-input"
+                   [(ngModel)]="form.code" name="code" required maxlength="40" autocomplete="off"
+                   [placeholder]="languageService.t('dashboard.couponModal.codePlaceholder')" [readonly]="!!coupon">
+            <small *ngIf="coupon" class="field-hint">{{ languageService.t('dashboard.couponModal.codeReadOnly') }}</small>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="couponDescription">{{ languageService.t('dashboard.couponModal.description') }}</label>
+            <textarea id="couponDescription" dir="auto" class="coupon-input" [(ngModel)]="form.description"
+                      name="description" rows="2" maxlength="240"
+                      [placeholder]="languageService.t('dashboard.couponModal.descriptionPlaceholder')"></textarea>
+          </div>
+
+          <div class="form-field">
+            <label for="discountType">{{ languageService.t('dashboard.couponModal.discountType') }}</label>
+            <select id="discountType" class="coupon-input" [(ngModel)]="form.discountType" name="discountType">
+              <option value="PERCENTAGE">{{ languageService.t('dashboard.couponModal.percentage') }}</option>
+              <option value="FIXED">{{ languageService.t('dashboard.couponModal.fixedAmount') }}</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="discountValue">{{ languageService.t('dashboard.couponModal.discountValue') }} <span>*</span></label>
+            <div class="input-with-suffix">
+              <input id="discountValue" type="number" class="coupon-input" [(ngModel)]="form.discountValue"
+                     name="discountValue" min="0" [max]="form.discountType === 'PERCENTAGE' ? 100 : null"
+                     step="0.01" required>
+              <span>{{ form.discountType === 'PERCENTAGE' ? '%' : '$' }}</span>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="minOrderAmount">{{ languageService.t('dashboard.couponModal.minimumOrder') }}</label>
+            <div class="input-with-prefix">
+              <span>$</span>
+              <input id="minOrderAmount" type="number" class="coupon-input" [(ngModel)]="form.minOrderAmount"
+                     name="minOrderAmount" min="0" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="maxDiscountAmount">{{ languageService.t('dashboard.couponModal.maximumDiscount') }}</label>
+            <div class="input-with-prefix">
+              <span>$</span>
+              <input id="maxDiscountAmount" type="number" class="coupon-input" [(ngModel)]="form.maxDiscountAmount"
+                     name="maxDiscountAmount" min="0" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="usageLimit">{{ languageService.t('dashboard.couponModal.usageLimit') }}</label>
+            <input id="usageLimit" type="number" class="coupon-input" [(ngModel)]="form.usageLimit"
+                   name="usageLimit" min="1" step="1" placeholder="∞">
+            <small class="field-hint">{{ languageService.t('dashboard.couponModal.unlimitedHint') }}</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="form-section-heading">
+          <span><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></span>
+          <h3>{{ languageService.t('dashboard.couponModal.schedule') }}</h3>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="couponStartDate">{{ languageService.t('dashboard.couponModal.startDate') }} <span>*</span></label>
+            <input id="couponStartDate" type="date" class="coupon-input" [(ngModel)]="form.startDate" name="startDate" required>
+          </div>
+          <div class="form-field">
+            <label for="couponEndDate">{{ languageService.t('dashboard.couponModal.endDate') }} <span>*</span></label>
+            <input id="couponEndDate" type="date" class="coupon-input" [(ngModel)]="form.endDate" name="endDate" required>
+          </div>
+        </div>
+      </section>
+
+      <label class="banner-setting" for="showCouponOnBanner">
+        <span class="banner-setting-icon"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span>
+        <span class="banner-setting-copy">
+          <strong>{{ languageService.t('dashboard.couponModal.bannerTitle') }}</strong>
+          <small>{{ languageService.t('dashboard.couponModal.bannerDescription') }}</small>
+        </span>
+        <input id="showCouponOnBanner" type="checkbox" [(ngModel)]="form.showOnBanner" name="showOnBanner">
+        <span class="toggle-track" aria-hidden="true"></span>
+      </label>
+    </div>
+
+    <footer class="coupon-modal-actions">
+      <button type="button" class="modal-secondary-button" (click)="modal.dismiss()">
+        {{ languageService.t('dashboard.couponModal.cancel') }}
+      </button>
+      <button type="submit" class="modal-primary-button" [disabled]="submitting">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <i *ngIf="!submitting" class="fa-solid" [ngClass]="coupon ? 'fa-floppy-disk' : 'fa-plus'" aria-hidden="true"></i>
+        {{ languageService.t(coupon ? 'dashboard.couponModal.update' : 'dashboard.couponModal.create') }}
+      </button>
+    </footer>
+  </form>
+</div>

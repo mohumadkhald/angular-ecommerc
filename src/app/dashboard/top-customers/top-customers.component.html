@@ -1,0 +1,193 @@
+<section class="top-customers-page">
+  <header class="rewards-header">
+    <div>
+      <p class="rewards-eyebrow">{{ languageService.t('dashboard.navMarketing') }}</p>
+      <h1>{{ languageService.t('dashboard.rewardsPage.title') }}</h1>
+      <p class="rewards-subtitle">{{ languageService.t('dashboard.rewardsPage.subtitle') }}</p>
+    </div>
+    <div class="customers-total" aria-live="polite">
+      <strong>{{ totalElements }}</strong>
+      <span>{{ languageService.t('dashboard.rewardsPage.customersRanked') }}</span>
+    </div>
+  </header>
+
+  <div class="rewards-note">
+    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <span>{{ languageService.t('dashboard.rewardsPage.rankingNote') }}</span>
+  </div>
+
+  <div class="customers-controls">
+    <label class="page-size-label" for="rewards-page-size">
+      {{ languageService.t('dashboard.rewardsPage.customersPerPage') }}
+    </label>
+    <select id="rewards-page-size" [ngModel]="pageSize" (ngModelChange)="setPageSize($event)" [disabled]="loading">
+      <option *ngIf="!pageSizeOptions.includes(pageSize)" [ngValue]="pageSize">{{ pageSize }}</option>
+      <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
+    </select>
+    <label class="custom-page-size-label" for="custom-page-size">
+      {{ languageService.t('dashboard.rewardsPage.customPageSize') }}
+    </label>
+    <input id="custom-page-size" type="number" min="1" max="100" step="1"
+      [(ngModel)]="customPageSize" (keydown.enter)="applyCustomPageSize()" [disabled]="loading">
+    <button type="button" (click)="applyCustomPageSize()" [disabled]="!isCustomPageSizeValid || loading">
+      {{ languageService.t('dashboard.rewardsPage.applyPageSize') }}
+    </button>
+    <small>{{ languageService.t('dashboard.rewardsPage.pageSizeLimit') }}</small>
+  </div>
+
+  <div *ngIf="loadError" class="rewards-error" role="alert">
+    <span>{{ languageService.t('dashboard.rewardsPage.loadFailed') }}</span>
+    <button type="button" (click)="loadCustomers()" [disabled]="loading">
+      {{ languageService.t('dashboard.rewardsPage.retry') }}
+    </button>
+  </div>
+
+  <div class="customers-table-card">
+    <div class="table-responsive">
+      <table class="customers-table">
+        <thead>
+          <tr>
+            <th>{{ languageService.t('dashboard.rewardsPage.rank') }}</th>
+            <th>{{ languageService.t('dashboard.rewardsPage.customer') }}</th>
+            <th>{{ languageService.t('dashboard.rewardsPage.role') }}</th>
+            <th>{{ languageService.t('dashboard.rewardsPage.completedOrders') }}</th>
+            <th>{{ languageService.t('dashboard.rewardsPage.totalSpent') }}</th>
+            <th>{{ languageService.t('dashboard.rewardsPage.action') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="customer-row" *ngFor="let customer of customers; let index = index">
+            <td class="customer-rank" [attr.data-label]="languageService.t('dashboard.rewardsPage.rank')">
+              <span>{{ currentPage * pageSize + index + 1 }}</span>
+            </td>
+            <td class="customer-identity" [attr.data-label]="languageService.t('dashboard.rewardsPage.customer')">
+              <strong>{{ customer.firstName }} {{ customer.lastName }}</strong>
+              <small>{{ customer.email }}</small>
+            </td>
+            <td class="customer-role" [attr.data-label]="languageService.t('dashboard.rewardsPage.role')">
+              <span class="role-badge" [ngClass]="'role-' + (customer.role || 'unknown').toLowerCase()">
+                {{ languageService.t(getRoleLabelKey(customer.role)) }}
+              </span>
+            </td>
+            <td [attr.data-label]="languageService.t('dashboard.rewardsPage.completedOrders')">{{ customer.completedOrders }}</td>
+            <td class="customer-spend" [attr.data-label]="languageService.t('dashboard.rewardsPage.totalSpent')">{{ customer.totalSpent | currency:'USD':'symbol':'1.2-2' }}</td>
+            <td [attr.data-label]="languageService.t('dashboard.rewardsPage.action')">
+              <button type="button" class="gift-button" (click)="openGiftForm(customer)">
+                <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                {{ languageService.t('dashboard.rewardsPage.sendGift') }}
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="loading">
+            <td colspan="6" class="customers-state">
+              <mat-spinner diameter="28"></mat-spinner>
+              <span>{{ languageService.t('dashboard.rewardsPage.loading') }}</span>
+            </td>
+          </tr>
+          <tr *ngIf="!loading && !loadError && customers.length === 0">
+            <td colspan="6" class="customers-state empty-state">
+              <i class="fa-solid fa-ranking-star" aria-hidden="true"></i>
+              <strong>{{ languageService.t('dashboard.rewardsPage.emptyTitle') }}</strong>
+              <span>{{ languageService.t('dashboard.rewardsPage.emptyHint') }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <nav *ngIf="totalElements > 0" class="rewards-pagination"
+    [attr.aria-label]="languageService.t('dashboard.rewardsPage.pagination')" aria-live="polite">
+    <span>{{ displayedFrom }}–{{ displayedTo }} {{ languageService.t('dashboard.rewardsPage.of') }} {{ totalElements }}</span>
+    <div>
+      <button type="button" (click)="changePage(currentPage - 1)" [disabled]="currentPage === 0 || loading">
+        {{ languageService.t('dashboard.rewardsPage.previous') }}
+      </button>
+      <span>{{ currentPage + 1 }} / {{ totalPages }}</span>
+      <button type="button" (click)="changePage(currentPage + 1)" [disabled]="currentPage + 1 >= totalPages || loading">
+        {{ languageService.t('dashboard.rewardsPage.next') }}
+      </button>
+    </div>
+  </nav>
+</section>
+
+<div *ngIf="selectedCustomer" class="gift-modal-backdrop" (click)="closeGiftForm()">
+  <section class="gift-modal" role="dialog" aria-modal="true"
+    [attr.aria-labelledby]="'gift-modal-title'" (click)="$event.stopPropagation()">
+    <header class="gift-modal-header">
+      <div class="gift-modal-icon"><i class="fa-solid fa-gift" aria-hidden="true"></i></div>
+      <div>
+        <p>{{ languageService.t('dashboard.rewardsPage.giftEyebrow') }}</p>
+        <h2 id="gift-modal-title">{{ languageService.t('dashboard.rewardsPage.giftTitle') }}</h2>
+        <span>{{ selectedCustomer.firstName }} {{ selectedCustomer.lastName }} · {{ selectedCustomer.email }}</span>
+        <span class="role-badge" [ngClass]="'role-' + (selectedCustomer.role || 'unknown').toLowerCase()">
+          {{ languageService.t(getRoleLabelKey(selectedCustomer.role)) }}
+        </span>
+      </div>
+      <button type="button" class="gift-close" (click)="closeGiftForm()"
+        [attr.aria-label]="languageService.t('dashboard.rewardsPage.close')" [disabled]="sendingCoupon">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div *ngIf="sentCoupon" class="gift-success" role="status">
+      <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+      <div>
+        <strong>{{ languageService.t('dashboard.rewardsPage.giftSent') }}</strong>
+        <span>{{ languageService.t('dashboard.rewardsPage.couponCode') }}:</span>
+        <code>{{ sentCoupon.code }}</code>
+      </div>
+    </div>
+
+    <form *ngIf="!sentCoupon" class="gift-form" (ngSubmit)="sendGiftCoupon()" #giftForm="ngForm">
+      <div class="gift-form-grid">
+        <label>
+          <span>{{ languageService.t('dashboard.rewardsPage.discountType') }}</span>
+          <select name="discountType" [(ngModel)]="couponForm.discountType">
+            <option value="PERCENTAGE">{{ languageService.t('dashboard.couponModal.percentage') }}</option>
+            <option value="FIXED">{{ languageService.t('dashboard.couponModal.fixedAmount') }}</option>
+          </select>
+        </label>
+        <label>
+          <span>{{ languageService.t('dashboard.rewardsPage.discountValue') }}</span>
+          <input type="number" name="discountValue" [(ngModel)]="couponForm.discountValue"
+            min="0.01" [attr.max]="maxDiscountValue || null" step="0.01" required>
+        </label>
+        <label>
+          <span>{{ languageService.t('dashboard.rewardsPage.minimumOrder') }}</span>
+          <input type="number" name="minOrderAmount" [(ngModel)]="couponForm.minOrderAmount"
+            min="0" step="0.01" placeholder="{{ languageService.t('dashboard.rewardsPage.optional') }}">
+        </label>
+        <label>
+          <span>{{ languageService.t('dashboard.rewardsPage.maximumDiscount') }}</span>
+          <input type="number" name="maxDiscountAmount" [(ngModel)]="couponForm.maxDiscountAmount"
+            min="0.01" step="0.01" placeholder="{{ languageService.t('dashboard.rewardsPage.optional') }}">
+        </label>
+        <label class="gift-expiration">
+          <span>{{ languageService.t('dashboard.rewardsPage.expiration') }}</span>
+          <input type="date" name="endDate" [(ngModel)]="couponForm.endDate" required>
+        </label>
+      </div>
+      <p class="gift-usage-note">
+        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        {{ languageService.t('dashboard.rewardsPage.privateCouponNote') }}
+      </p>
+      <p *ngIf="sendError" class="gift-error" role="alert">{{ languageService.t('dashboard.rewardsPage.giftFailed') }}</p>
+      <footer class="gift-form-actions">
+        <button type="button" class="gift-cancel" (click)="closeGiftForm()" [disabled]="sendingCoupon">
+          {{ languageService.t('dashboard.rewardsPage.cancel') }}
+        </button>
+        <button type="submit" class="gift-submit" [disabled]="giftForm.invalid || !isCouponFormValid || sendingCoupon">
+          <i *ngIf="sendingCoupon" class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          {{ languageService.t(sendingCoupon ? 'dashboard.rewardsPage.sending' : 'dashboard.rewardsPage.sendGift') }}
+        </button>
+      </footer>
+    </form>
+
+    <footer *ngIf="sentCoupon" class="gift-form-actions success-actions">
+      <button type="button" class="gift-submit" (click)="closeGiftForm()">
+        {{ languageService.t('dashboard.rewardsPage.done') }}
+      </button>
+    </footer>
+  </section>
+</div>

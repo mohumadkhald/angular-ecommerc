@@ -34,15 +34,24 @@ a {
 }
 
 button {
-  border-radius: 20px;
+  border-radius: 12px;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: bold;
   padding: 12px 45px;
   letter-spacing: 1px;
   text-transform: uppercase;
-  transition: transform 80ms ease-in;
+  transition: all 0.3s ease;
   cursor: pointer;
+  background: linear-gradient(135deg, #ff9800, #ff6b00);
+  border: none;
+  box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+}
+
+button:hover {
+  background: linear-gradient(135deg, #ff6b00, #ff4500);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 152, 0, 0.4);
 }
 
 button:active {
@@ -55,7 +64,13 @@ button:focus {
 
 button.ghost {
   background-color: transparent;
-  border-color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: none;
+}
+
+button.ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
 }
 
 form {
@@ -70,23 +85,33 @@ form {
 }
 
 input, select {
-  background-color: #eee;
-  border: none;
+  background-color: #f5f5f5;
+  border: 2px solid transparent;
   padding: 12px 15px;
   margin: 8px 0;
   width: 100%;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+input:focus, select:focus {
+  border-color: #ff9800;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.1);
+  outline: none;
 }
 
 .container {
   background-color: #fff;
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.22);
   position: relative;
   overflow: hidden;
   width: 850px;
   max-width: 100%;
   min-height: 600px;
-  margin-top: 8vh
+  margin-top: 8vh;
+  border: 1px solid rgba(255, 152, 0, 0.1);
 }
 
 .form-container {
@@ -150,7 +175,7 @@ input, select {
 }
 
 .overlay {
-  background: #ff416c;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 0 0;
@@ -164,13 +189,11 @@ input, select {
 }
 
 .overlay-right {
-  background: -webkit-linear-gradient(to right, #ff4b2b, #ff416c);
-  background: linear-gradient(to right, #4ab9cd, #41a0ff);
+  background: linear-gradient(135deg, #ff9800, #ff6b00);
 }
 
 .overlay-left {
-  background: -webkit-linear-gradient(to right, #13c819, #9fca6b);
-  background: linear-gradient(to right, #009410, #3a7803);
+  background: linear-gradient(135deg, #ff6b00, #ff4500);
 }
 
 .container.right-panel-active .overlay {
@@ -232,15 +255,50 @@ input, select {
 }
 
 .social-container a {
-  border: 1px solid #dddddd;
+  border: 2px solid #dddddd;
   border-radius: 50%;
   display: inline-flex;
   justify-content: center;
   align-items: center;
   margin: 0 5px;
-  height: 40px;
-  width: 40px;
+  height: 45px;
+  width: 45px;
+  transition: all 0.3s ease;
 }
+
+.social-container a:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.auth-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+
+.auth-switch-button {
+  padding: 4px !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #d96500;
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.auth-switch-button:hover {
+  color: #a94d00;
+  text-decoration: underline;
+  transform: none;
+}
+
 /* Style for Remember Me section */
 .remember-me-container {
   display: flex;
@@ -257,7 +315,7 @@ input, select {
 .remember-me-checkbox {
   width: 20px;
   height: 20px;
-  accent-color: #007bff; /* Change the color to match your primary color */
+  accent-color: #ff9800;
 }
 
 
@@ -279,9 +337,6 @@ footer p {
 
 footer i {
   color: red;
-}
-.tggle {
-  display: none;
 }
 footer a {
   color: #3c97bf;
@@ -308,10 +363,6 @@ footer a {
   .sign-in-container {
     display: block;
   }
-  .tggle {
-    display: block;
-  }
-
   .container.right-panel-active .sign-up-container {
     display: block;
   }
@@ -327,35 +378,51 @@ footer a {
   .toggle-button {
     display: block;
     margin-top: 20px;
-    background-color: #ff4b2b;
+    background: linear-gradient(135deg, #ff9800, #ff6b00);
     color: #fff;
     border: none;
     padding: 10px 20px;
     cursor: pointer;
+    border-radius: 12px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+  }
+  
+  .toggle-button:hover {
+    background: linear-gradient(135deg, #ff6b00, #ff4500);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(255, 152, 0, 0.4);
   }
 }
 .error {
-  color: red;
+  color: #ff4444;
   font-size: 14px;
+  background: rgba(255, 68, 68, 0.1);
+  padding: 6px 12px;
+  border-radius: 6px;
+  margin: 4px 0;
 }
 
 input.ng-invalid.ng-touched, select.ng-invalid.ng-touched {
-  border-color: red;
+  border-color: #ff4444;
+  background-color: #fff5f5;
 }
 
 .social.facebook:hover {
   background-color: #4a4acd;
   color: white;
+  border-color: #4a4acd;
 }
 .social.google:hover {
-  background-color: #6c0909;
+  background-color: #db4437;
   color: white;
-
+  border-color: #db4437;
 }
 .social.in:hover {
-  background-color: #4a4acd;
+  background-color: #0077b5;
   color: white;
-
+  border-color: #0077b5;
 }
 
 .spinner-container {
@@ -369,12 +436,15 @@ input.ng-invalid.ng-touched, select.ng-invalid.ng-touched {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(255, 255, 255, 0.8); /* Optional: To cover the whole screen with a translucent background */
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(4px);
 }
 
 .spinner-message {
   margin-top: 10px;
   font-size: 16px;
+  color: #ff9800;
+  font-weight: 500;
 }
 
 @media (max-width: 600px) {
@@ -398,10 +468,6 @@ input.ng-invalid.ng-touched, select.ng-invalid.ng-touched {
   .sign-in-container {
     display: block;
   }
-  .tggle {
-    display: block;
-  }
-
   .container.right-panel-active .sign-up-container {
     display: block;
   }
@@ -417,52 +483,111 @@ input.ng-invalid.ng-touched, select.ng-invalid.ng-touched {
   .toggle-button {
     display: block;
     margin-top: 20px;
-    background-color: #ff4b2b;
+    background: linear-gradient(135deg, #ff9800, #ff6b00);
     color: #fff;
     border: none;
     padding: 10px 20px;
     cursor: pointer;
+    border-radius: 12px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+  }
+  
+  .toggle-button:hover {
+    background: linear-gradient(135deg, #ff6b00, #ff4500);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(255, 152, 0, 0.4);
   }
 }
-.error {
-  color: red;
-  font-size: 14px;
+
+@media (max-width: 992px) {
+  .container {
+    width: calc(100% - 24px);
+    max-width: 480px;
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+    margin: 16px auto;
+  }
+
+  .form-container {
+    height: auto !important;
+    margin-top: 0;
+  }
+
+  form {
+    height: auto;
+    padding: 32px 24px;
+  }
 }
 
-input.ng-invalid.ng-touched, select.ng-invalid.ng-touched {
-  border-color: red;
+/* ================= RTL SUPPORT ================= */
+.container[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
 }
 
-.social.facebook:hover {
-  background-color: #4a4acd;
-  color: white;
-}
-.social.google:hover {
-  background-color: #6c0909;
-  color: white;
-
-}
-.social.in:hover {
-  background-color: #4a4acd;
-  color: white;
-
-}
-
-.spinner-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
+.container[dir="rtl"] .sign-in-container,
+.container[dir="rtl"] .sign-up-container {
+  left: auto;
   right: 0;
-  bottom: 0;
-  background-color: rgba(255, 255, 255, 0.8); /* Optional: To cover the whole screen with a translucent background */
 }
 
-.spinner-message {
-  margin-top: 10px;
-  font-size: 16px;
+.container[dir="rtl"].right-panel-active .sign-in-container,
+.container[dir="rtl"].right-panel-active .sign-up-container {
+  transform: translateX(-100%);
+}
+
+.container[dir="rtl"] .overlay-container {
+  left: auto;
+  right: 50%;
+}
+
+.container[dir="rtl"].right-panel-active .overlay-container {
+  transform: translateX(100%);
+}
+
+.container[dir="rtl"] .overlay {
+  left: auto;
+  right: -100%;
+}
+
+.container[dir="rtl"].right-panel-active .overlay {
+  transform: translateX(-50%);
+}
+
+.container[dir="rtl"] .overlay-left {
+  left: auto;
+  right: 0;
+  transform: translateX(20%);
+}
+
+.container[dir="rtl"].right-panel-active .overlay-left {
+  transform: translateX(0);
+}
+
+.container[dir="rtl"] .overlay-right {
+  left: 0;
+  right: auto;
+}
+
+.container[dir="rtl"].right-panel-active .overlay-right {
+  transform: translateX(-20%);
+}
+
+.container[dir="rtl"] .remember-me-label {
+  margin-right: 0;
+  margin-left: 10px;
+}
+
+.container[dir="rtl"] input[type="email"],
+.container[dir="rtl"] input[type="password"] {
+  direction: ltr;
+  text-align: left;
+}
+
+.container[dir="rtl"] select {
+  text-align: right;
+  text-align-last: right;
 }

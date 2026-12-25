@@ -10,6 +10,7 @@ import { SubCategoriesService } from '../../dashboard-service/sub-categories.ser
 import { CommonModule } from '@angular/common';
 import { CategoriesComponent } from '../categories/categories.component';
 import { CategoriesService } from '../../dashboard-service/categories.service';
+import { ThemeService } from '../../service/theme.service';
 
 @Component({
   selector: 'app-add-sub-category',
@@ -33,7 +34,8 @@ export class AddSubCategoryComponent {
     private fb: FormBuilder,
     private subCategoriesService: SubCategoriesService,
     public activeModal: NgbActiveModal,
-    public CategoriesService: CategoriesService
+    public CategoriesService: CategoriesService,
+    public themeService: ThemeService
   ) {}
 
   ngOnInit(): void {

@@ -1,57 +1,88 @@
-<div *ngIf="loading" style="margin: 30vh 50vw" class="spinner-container">
-  <mat-spinner></mat-spinner>
-  <div style="width: 200px; margin-top: 20px;" class="spinner-message">Loading, please wait...</div>
+<div *ngIf="loading" class="page-loading" role="status">
+  <mat-spinner diameter="38"></mat-spinner>
+  <span>{{ languageService.t('searchPage.searching') }}</span>
 </div>
-<div *ngIf="!loading && !showNotFound && subCategories.length > 0" class="main-container">
-  <div class="sidebar">
-    <div class="subCategory">
-      <h3 class="active_link">{{ (categoryTitle ?? 'Default Category') | capitalize }}</h3>
-      <ul>
+<div *ngIf="!loading && !showNotFound && subCategories.length > 0" class="main-container"
+  [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <aside class="sidebar" [attr.aria-label]="languageService.t('productFilter.title')">
+    <header class="sidebar-heading">
+      <span class="sidebar-heading-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+      <div class="sidebar-heading-copy">
+        <h2>{{ languageService.t('productFilter.title') }}</h2>
+        <p dir="auto">{{ (categoryTitle ?? '') | capitalize }}</p>
+      </div>
+      <button *ngIf="activeFilterCount" type="button" class="sidebar-reset" (click)="resetFilters()"
+        [attr.aria-label]="languageService.t('productFilter.reset')"
+        [attr.title]="languageService.t('productFilter.reset')">
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <section class="sidebar-section subCategory">
+      <h3>{{ languageService.t('productFilter.subcategories') }}</h3>
+      <ul class="subcategory-list">
         <li *ngFor="let subCategory of subCategories">
-          <i class="fa-solid fa-angle-left"></i>
           <a class="sub-links" [class.active_link]="isActive(subCategory)"
             [routerLink]="['/categories', categoryTitle, subCategory.name]"
-            [queryParams]="{ page: 1, inStock: true, notAvailable: true }" queryParamsHandling="merge">
-            {{ subCategory.name | capitalize }}
+            [queryParams]="{ page: 1 }" queryParamsHandling="merge">
+            <span>{{ subCategory.name | capitalize }}</span>
+            <i class="fa-solid fa-angle-left" aria-hidden="true"></i>
           </a>
-
-
         </li>
       </ul>
-    </div>
+    </section>
+
     <div *ngIf="subCategoryName" class="filters">
-      <div class="availability">
-        <h3 style="margin: 5px 0;">Availability</h3>
-        <label>
-          <input type="checkbox" [(ngModel)]="filters.inStock" (change)="onFilterChange()"> In Stock
-          <span *ngIf="inStockCount !== null">({{inStockCount}})</span>
+
+      <section class="sidebar-section availability">
+        <h3>{{ languageService.t('productFilter.availability') }}</h3>
+        <label class="sidebar-check-option">
+          <input type="checkbox" [(ngModel)]="filters.inStock" (change)="onFilterChange()">
+          <span class="sidebar-checkmark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+          <span>{{ languageService.t('productFilter.inStock') }}</span>
         </label>
-        <label>
-          <input type="checkbox" [(ngModel)]="filters.notAvailable" (change)="onFilterChange()"> Not Available
-          <span *ngIf="outOfStockCount !== null && outOfStockCount !== undefined">
-            ({{ outOfStockCount }})
-          </span>
+        <label class="sidebar-check-option">
+          <input type="checkbox" [(ngModel)]="filters.notAvailable" (change)="onFilterChange()">
+          <span class="sidebar-checkmark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+          <span>{{ languageService.t('productFilter.outOfStock') }}</span>
         </label>
-      </div>
-      <div class="price-range mb-3 mt-5">
-        <span class="range" style="color: red; font-weight: bold; width: 100px; font-size: 12px;">Price Range: </span>
-        <div style="display: flex; align-items: center;">
-          <input type="number" class="form-control" [(ngModel)]="filters.minPrice" min="0" max="25000" step="10"
-            placeholder="Min">
-          <input type="number" class="form-control" [(ngModel)]="filters.maxPrice" min="0" max="25000" step="10"
-            placeholder="Max">
-          <input class="btn btn-warning text-light" style="border-radius: 10px; padding: 3px 8px;" type="submit"
-            (click)="onPriceRangeChange()" value="Go">
+      </section>
+
+      <label class="sidebar-discount-option">
+        <span class="discount-icon" aria-hidden="true"><i class="fa-solid fa-tag"></i></span>
+        <span class="discount-copy">
+          <strong>{{ languageService.t('productFilter.discountedOnly') }}</strong>
+          <small>{{ languageService.t('productFilter.discountedHint') }}</small>
+        </span>
+        <input type="checkbox" [(ngModel)]="filters.discountedOnly" (change)="onDiscountedOnlyChange()">
+        <span class="discount-toggle" aria-hidden="true"></span>
+      </label>
+
+      <section class="sidebar-section price-range">
+        <h3>{{ languageService.t('productFilter.priceRange') }}</h3>
+        <div class="sidebar-price-inputs">
+          <label>
+            <span>{{ languageService.t('productFilter.minimum') }}</span>
+            <input type="number" [(ngModel)]="filters.minPrice" min="0" max="250000" step="10" inputmode="decimal">
+          </label>
+          <label>
+            <span>{{ languageService.t('productFilter.maximum') }}</span>
+            <input type="number" [(ngModel)]="filters.maxPrice" min="0" max="250000" step="10" inputmode="decimal">
+          </label>
         </div>
-        <app-custom-range-slider style="width: 400px;" [min]="0" [max]="25000" [step]="10"
+        <app-custom-range-slider [min]="0" [max]="250000" [step]="10"
           [(minValue)]="filters.minPrice" [(maxValue)]="filters.maxPrice">
         </app-custom-range-slider>
-        <p>Range: $0 - $25000</p>
-      </div>
-      <div class="color-filter">
-        <h3 style="margin: 0 5px;">Color</h3>
+        <button type="button" class="sidebar-apply-price" (click)="onPriceRangeChange()">
+          {{ languageService.t('productFilter.apply') }}
+        </button>
+      </section>
+
+      <section class="sidebar-section color-filter">
+        <h3>{{ languageService.t('productFilter.colors') }}</h3>
         <div class="color-options">
-          <label class="color-swatch" *ngFor="let color of colorOptions">
+          <label class="color-swatch" *ngFor="let color of colorOptions"
+            [attr.aria-label]="colorLabel(color)" [attr.title]="colorLabel(color)">
             <input type="checkbox" [checked]="filters.colors.includes(color)" (change)="onColorChange(color, $event)"
               [value]="color">
             <span class="color-indicator" [ngStyle]="{'background-color': color}">
@@ -60,43 +91,74 @@
             </span>
           </label>
         </div>
-      </div>
+      </section>
 
-      <div class="size-filter">
-        <h3 style="margin: 5px 0 5px;">Size</h3>
-        <label><input type="checkbox" [checked]="filters.sizes.includes('small')"
-            (change)="onSizeChange('small', $event)"> S </label>
-        <label><input type="checkbox" [checked]="filters.sizes.includes('medium')"
-            (change)="onSizeChange('medium', $event)"> M </label>
-        <label><input type="checkbox" [checked]="filters.sizes.includes('large')"
-            (change)="onSizeChange('large', $event)"> L </label>
-        <label><input type="checkbox" [checked]="filters.sizes.includes('extra_large')"
-            (change)="onSizeChange('extra_large', $event)"> XL </label>
-      </div>
+      <section class="sidebar-section size-filter">
+        <h3>{{ languageService.t('productFilter.sizes') }}</h3>
+        <div class="sidebar-size-options">
+          <label [class.selected]="filters.sizes.includes('small')">
+            <input type="checkbox" [checked]="filters.sizes.includes('small')" (change)="onSizeChange('small', $event)">
+            <span>S</span>
+          </label>
+          <label [class.selected]="filters.sizes.includes('medium')">
+            <input type="checkbox" [checked]="filters.sizes.includes('medium')" (change)="onSizeChange('medium', $event)">
+            <span>M</span>
+          </label>
+          <label [class.selected]="filters.sizes.includes('large')">
+            <input type="checkbox" [checked]="filters.sizes.includes('large')" (change)="onSizeChange('large', $event)">
+            <span>L</span>
+          </label>
+          <label [class.selected]="filters.sizes.includes('extra_large')">
+            <input type="checkbox" [checked]="filters.sizes.includes('extra_large')"
+              (change)="onSizeChange('extra_large', $event)">
+            <span>XL</span>
+          </label>
+        </div>
+      </section>
     </div>
-  </div>
+  </aside>
 
   <div class="content-wrapper" *ngIf="subCategories.length > 0">
-    <div *ngIf="subCategoryName" style="display: flex; justify-content: space-between; align-items: flex-end;">
-      <button class="filter-options" (click)="openFilterModal(subCategoryName)">Filter</button>
+    <div *ngIf="subCategoryName" class="results-toolbar">
+      <p class="product-count">
+        <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+        {{ languageService.tWithParams('productFilter.resultsCount', {
+          count: totalProducts.toLocaleString(languageService.currentLanguage)
+        }) }}
+      </p>
+      <div class="results-actions">
+        <button type="button" class="filter-options" (click)="openFilterModal(subCategoryName)"
+          [attr.aria-label]="languageService.t('productFilter.title')">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+          <span>{{ languageService.t('productFilter.title') }}</span>
+          <span class="filter-count" *ngIf="activeFilterCount">{{ activeFilterCount }}</span>
+        </button>
+        <app-sort-options *ngIf="products.length > 0" class="sort-options product-list-sort"
+          [currentSortOption]="currentSortOption" [currentElementSizeOption]="currentElementSizeOption"
+          [currentEmailSeller]="currentEmailSeller" [currentCategory]="currentCategoryId"
+          (elementChange)="onSizeElementChange($event)" (sortChange)="onSortChange($event)"
+          (emailChange)="onEmailChange($event)" (categoryChange)="onCategoryChange($event)">
+        </app-sort-options>
+      </div>
     </div>
-    <app-sort-options *ngIf="subCategoryName && products.length > 0" class="sort-options"
-      [currentSortOption]="currentSortOption" [currentElementSizeOption]="currentElementSizeOption"
-      [currentEmailSeller]="currentEmailSeller" [currentCategory]="currentCategoryId"
-      (elementChange)="onSizeElementChange($event)" (sortChange)="onSortChange($event)"
-      (emailChange)="onEmailChange($event)" (categoryChange)="onCategoryChange($event)">
-    </app-sort-options>
-    <div *ngIf="loading || isloading" style="display: flex; justify-content: center; align-items: center; height: 50vh;" class="spinner-container">
+    <div *ngIf="isloading" class="inline-loading" role="status">
       <mat-spinner></mat-spinner>
-      <div style="margin-top: 50px;" class="spinner-message">Loading</div>
+      <span>{{ languageService.t('searchPage.searching') }}</span>
     </div>
-    <main *ngIf="!isloading" class="product-list"
-      [ngStyle]="{'padding': subCategoryName && products.length > 0 ? '5px 5px 50px 5px' : '0px'}">
+    <main *ngIf="!isloading && products.length > 0" class="product-list">
       <app-product-card *ngFor="let product of products" [product]="product"></app-product-card>
-      <div style="padding: 50px;" *ngIf="subCategoryName && products.length == 0">No Any Products Found</div>
     </main>
+    <div *ngIf="!isloading && subCategoryName && products.length === 0" class="no-products-state">
+      <span class="no-products-icon" aria-hidden="true"><i class="fa-solid fa-box-open"></i></span>
+      <strong>{{ languageService.t('searchPage.noResultsTitle') }}</strong>
+      <p>{{ languageService.t('searchPage.noResultsDescription') }}</p>
+      <button *ngIf="activeFilterCount" type="button" (click)="resetFilters()">
+        {{ languageService.t('productFilter.reset') }}
+      </button>
+    </div>
     <!-- Pagination Component -->
     <app-pagination *ngIf="subCategoryName && products.length > 0 && totalPages.length > 1" [currentPage]="currentPage"
       [totalPages]="totalPages" (pageChange)="onPageChange($event)">
     </app-pagination>
   </div>
+</div>

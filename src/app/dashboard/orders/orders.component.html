@@ -1,36 +1,151 @@
-<div class="container">
-    <div class="table-responsive mt-3">
-        <table class="main-table table table-striped table-bordered table-hover">
-            <thead class="thead-dark">
-                <tr>
-                    <th>Order ID</th>
-                    <th>User</th>
-                    <th>Order Date</th>
-                    <th>Delivery Date</th>
-                    <th>Status</th>
-                    <th>Total Price</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let order of orders">
-                    <td>{{ order.id }}</td>
-                    <td>{{ order.user.firstName }} {{ order.user.lastName }}</td>
-                    <td>{{ order.orderDate | date:'medium' }}</td>
-                    <td>{{ order.deliveryDate | date:'medium' }}</td>
-                    <td>{{ order.status }}</td>
-                    <td>{{ order.totalPrice | currency }}</td>
-                    <td>
-                        <button class="btn btn-primary btn-sm mr-1" (click)="viewOrderDetails(order)">View</button>
-                        <button class="btn btn-success btn-sm mr-1" (click)="updateOrderStatus(order, 'DELIVERED')">Mark
-                            as Completed</button>
-                        <button class="btn btn-warning btn-sm mr-1"
-                            (click)="updateOrderStatus(order, 'CANCELED')">Cancel</button>
-                        <button class="btn btn-danger btn-sm" (click)="deleteOrder(order.id)">Delete</button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+<section class="admin-orders-page">
+  <header class="orders-page-header">
+    <div>
+      <p class="orders-eyebrow">{{ languageService.t('dashboard.navManagement') }}</p>
+      <h1 class="orders-title">{{ languageService.t('adminOrders.manageOrders') }}</h1>
+      <p class="orders-subtitle">{{ languageService.t('adminOrders.pageDescription') }}</p>
+    </div>
+    <div class="orders-total-card" aria-live="polite">
+      <strong>{{ totalElements }}</strong>
+      <span>{{ languageService.t('adminOrders.matchingOrders') }}</span>
+    </div>
+  </header>
+
+  <nav class="order-status-filters" [attr.aria-label]="languageService.t('adminOrders.filterByStatus')">
+    <button *ngFor="let filter of statusOptions" type="button"
+      [class.active]="activeStatus === filter.value"
+      [attr.aria-pressed]="activeStatus === filter.value"
+      (click)="setStatusFilter(filter.value)">
+      {{ languageService.t(filter.label) }}
+    </button>
+  </nav>
+
+  <div class="orders-toolbar">
+    <div class="orders-search">
+      <i class="fa fa-search" aria-hidden="true"></i>
+      <input type="search" [value]="searchTerm" (input)="onSearchInput($event)"
+        [placeholder]="languageService.t('adminOrders.searchPlaceholder')"
+        [attr.aria-label]="languageService.t('adminOrders.searchPlaceholder')">
+      <button *ngIf="searchTerm" type="button" class="orders-search-clear"
+        (click)="clearSearch()" [attr.aria-label]="languageService.t('adminOrders.clearSearch')"
+        [title]="languageService.t('adminOrders.clearSearch')">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
     </div>
 
-</div>
+    <div class="orders-toolbar-actions">
+      <label class="orders-date-filter" for="orders-date-range">
+        <span>{{ languageService.t('adminOrders.filterByPeriod') }}</span>
+        <select id="orders-date-range" [value]="activeDateRange" (change)="setDateRangeFilter($event)">
+          <option *ngFor="let option of dateRangeOptions" [value]="option.value">
+            {{ languageService.t(option.label) }}
+          </option>
+        </select>
+      </label>
+      <button type="button" class="orders-toolbar-button export" (click)="exportOrdersToExcel()"
+        [disabled]="isLoading || isExporting || totalElements === 0"
+        [attr.aria-label]="languageService.t('adminOrders.exportExcel')">
+        <i class="fa fa-file-excel" aria-hidden="true"></i>
+        {{ languageService.t(isExporting ? 'adminOrders.exporting' : 'adminOrders.exportExcel') }}
+      </button>
+      <button type="button" class="orders-toolbar-button print" (click)="printOrdersReport()"
+        [disabled]="isLoading || isPreparingPrint || totalElements === 0"
+        [attr.aria-label]="languageService.t('adminOrders.printReport')">
+        <i class="fa fa-print" aria-hidden="true"></i>
+        {{ languageService.t(isPreparingPrint ? 'adminOrders.preparingPrint' : 'adminOrders.printReport') }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="hasError" class="orders-error" role="alert">
+    <span><i class="fa fa-exclamation-circle" aria-hidden="true"></i> {{ languageService.t('adminOrders.loadError') }}</span>
+    <button type="button" (click)="loadOrders()" [disabled]="isLoading">{{ languageService.t('adminOrders.retry') }}</button>
+  </div>
+
+  <div class="orders-table-card">
+    <div class="orders-print-header">
+      <h1>{{ languageService.t('adminOrders.reportTitle') }}</h1>
+      <p><strong>{{ languageService.t('adminOrders.reportPeriod') }}:</strong> {{ activeDateRangeLabel }}</p>
+      <p><strong>{{ languageService.t('adminOrders.reportStatus') }}:</strong> {{ activeStatusLabel }}</p>
+      <p *ngIf="searchTerm"><strong>{{ languageService.t('adminOrders.reportSearch') }}:</strong> {{ searchTerm }}</p>
+      <p><strong>{{ languageService.t('adminOrders.reportCount') }}:</strong> {{ printingOrders?.length ?? totalElements }}</p>
+      <p *ngIf="printGeneratedAt">
+        <strong>{{ languageService.t('adminOrders.reportGeneratedAt') }}:</strong>
+        {{ printGeneratedAt | date:'medium' }}
+      </p>
+    </div>
+    <div class="table-responsive orders-table-wrap">
+      <table class="main-table orders-table">
+        <thead>
+          <tr>
+            <th>{{ languageService.t('adminOrders.orderId') }}</th>
+            <th>{{ languageService.t('adminOrders.customer') }}</th>
+            <th>{{ languageService.t('adminOrders.orderDate') }}</th>
+            <th>{{ languageService.t('adminOrders.deliveryDate') }}</th>
+            <th>{{ languageService.t('adminOrders.status') }}</th>
+            <th>{{ languageService.t('adminOrders.total') }}</th>
+            <th class="orders-action-column">{{ languageService.t('adminOrders.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of displayOrders">
+            <td class="order-id" [attr.data-label]="languageService.t('adminOrders.orderId')">#{{ order.id }}</td>
+            <td class="order-customer" [attr.data-label]="languageService.t('adminOrders.customer')">
+              <strong>{{ order.user?.firstName || '' }} {{ order.user?.lastName || '' }}</strong>
+              <small>{{ order.user?.email || '—' }}</small>
+            </td>
+            <td [attr.data-label]="languageService.t('adminOrders.orderDate')">{{ order.orderDate ? (order.orderDate | date:'medium') : '—' }}</td>
+            <td [attr.data-label]="languageService.t('adminOrders.deliveryDate')">{{ order.deliveryDate ? (order.deliveryDate | date:'medium') : '—' }}</td>
+            <td [attr.data-label]="languageService.t('adminOrders.status')"><span class="order-status" [ngClass]="'status-' + (order.status || '').toLowerCase()">{{ statusLabel(order.status) }}</span></td>
+            <td class="order-price" [attr.data-label]="languageService.t('adminOrders.total')">{{ order.totalPrice | currency:'USD':'symbol':'1.2-2' }}</td>
+            <td class="order-actions orders-action-column" [attr.data-label]="languageService.t('adminOrders.actions')">
+              <button type="button" class="order-action view" (click)="viewOrderDetails(order)"
+                [attr.aria-label]="languageService.t('adminOrders.view')" [title]="languageService.t('adminOrders.view')">
+                <i class="fa fa-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="order-action ship"
+                [disabled]="order.status !== 'PENDING' || updatingOrderIds.has(order.id)" (click)="updateOrderStatus(order, 'SHIPPED')"
+                [attr.aria-label]="languageService.t('adminOrders.markShipped')" [title]="languageService.t('adminOrders.markShipped')">
+                <i class="fa fa-truck" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="order-action complete"
+                [disabled]="order.status !== 'SHIPPED' || updatingOrderIds.has(order.id)" (click)="updateOrderStatus(order, 'DELIVERED')"
+                [attr.aria-label]="languageService.t('adminOrders.markCompleted')" [title]="languageService.t('adminOrders.markCompleted')">
+                <i class="fa fa-check" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="order-action cancel"
+                [disabled]="(order.status !== 'PENDING' && order.status !== 'SHIPPED') || updatingOrderIds.has(order.id)" (click)="updateOrderStatus(order, 'CANCELED')"
+                [attr.aria-label]="languageService.t('adminOrders.cancelOrder')" [title]="languageService.t('adminOrders.cancelOrder')">
+                <i class="fa fa-ban" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="order-action delete" (click)="deleteOrder(order.id)"
+                [attr.aria-label]="languageService.t('adminOrders.delete')" [title]="languageService.t('adminOrders.delete')">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="isLoading">
+            <td colspan="7" class="orders-message"><span class="orders-loading-mark"></span>{{ languageService.t('adminOrders.loading') }}</td>
+          </tr>
+          <tr *ngIf="!isLoading && !hasError && orders.length === 0">
+            <td colspan="7" class="orders-message">
+              <i class="fa fa-inbox" aria-hidden="true"></i>
+              <span>{{ languageService.t('adminOrders.noOrders') }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div *ngIf="totalElements > 0" class="orders-pagination" aria-live="polite">
+    <span>{{ languageService.t('adminOrders.showing') }} {{ displayedFrom }}–{{ displayedTo }} {{ languageService.t('adminOrders.of') }} {{ totalElements }}</span>
+    <div>
+      <button type="button" class="orders-page-button" [disabled]="currentPage === 0 || isLoading"
+        (click)="goToPage(currentPage - 1)">{{ languageService.t('adminOrders.previousPage') }}</button>
+      <span class="orders-page-number">{{ currentPage + 1 }} / {{ totalPages }}</span>
+      <button type="button" class="orders-page-button" [disabled]="currentPage + 1 >= totalPages || isLoading"
+        (click)="goToPage(currentPage + 1)">{{ languageService.t('adminOrders.nextPage') }}</button>
+    </div>
+  </div>
+</section>

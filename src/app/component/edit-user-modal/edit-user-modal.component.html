@@ -1,82 +1,64 @@
-<div class="modal-header">
-  <h4 class="modal-title">Edit User</h4>
-  <button type="button" class="close" aria-label="Close" (click)="close()">
-    <span aria-hidden="true">&times;</span>
-  </button>
-</div>
-<div class="modal-body">
-  <form [formGroup]="userForm" (ngSubmit)="saveChanges()" autocomplete="off">
-    <div class="row">
-      <div class="offset-3 col-7">
-        <div class="form-row">
-          <div class="form-group col-md-12">
-            <label for="firstName">First Name</label>
-            <input type="text" class="form-control" id="firstName" formControlName="firstName" required>
-            <div *ngIf="formErrors['firstName']" class="text-danger">
-              {{ formErrors['firstName'] }}
-            </div>
-          </div>
-          <div class="form-group col-md-12">
-            <label for="lastName">Last Name</label>
-            <input type="text" class="form-control" id="lastName" formControlName="lastName" required>
-            <div *ngIf="formErrors['lastName']" class="text-danger">
-              {{ formErrors['lastName'] }}
-            </div>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group col-md-12">
-            <label for="gender">Gender</label>
-            <select class="form-control" id="gender" formControlName="gender" required>
-              <option value="" disabled>Select gender</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-            <div *ngIf="formErrors['gender']" class="text-danger">
-              {{ formErrors['gender'] }}
-            </div>
-          </div>
-          <div class="form-group col-md-12">
-            <label for="email">Email</label>
-            <div class="input-group">
-              <input type="email" class="form-control" id="email" formControlName="email" [disabled]="!isEditingEmail"
-                (input)="onEmailChange()">
+<section class="edit-user-modal" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'" aria-labelledby="edit-user-title">
+  <header class="edit-user-header">
+    <span class="edit-user-icon" aria-hidden="true"><i class="fa fa-user-edit"></i></span>
+    <div class="edit-user-heading-copy">
+      <p class="edit-user-eyebrow">{{ languageService.t('editUserModal.eyebrow') }}</p>
+      <h2 id="edit-user-title">{{ languageService.t('editUserModal.title') }}</h2>
+      <p>{{ languageService.t('editUserModal.description') }}</p>
+    </div>
+    <button type="button" class="edit-user-close" [attr.aria-label]="languageService.t('editUserModal.close')" (click)="close()">
+      <i class="fa fa-times" aria-hidden="true"></i>
+    </button>
+  </header>
 
-              <!-- Button: toggle between Change/Verify -->
-              <div class="input-group-append" *ngIf="originalUser.emailVerified">
-                <button type="button" class="btn btn-outline-primary" (click)="enableEmailEdit()">
-                  Change
-                </button>
-              </div>
+  <form class="edit-user-form" [formGroup]="userForm" (ngSubmit)="saveChanges()" autocomplete="off" novalidate>
+    <div class="edit-user-fields">
+      <div class="edit-user-field">
+        <label for="edit-first-name">{{ languageService.t('editUserModal.firstName') }} <span>*</span></label>
+        <input id="edit-first-name" type="text" dir="auto" formControlName="firstName" autocomplete="given-name"
+          [attr.aria-invalid]="!!formErrors['firstName']">
+        <p *ngIf="formErrors['firstName']" class="edit-user-error" role="alert">{{ formErrors['firstName'] }}</p>
+      </div>
 
-              <div class="input-group-append" *ngIf="!originalUser.emailVerified">
-                <button type="button" class="btn btn-outline-success" (click)="verifyEmail()">
-                  Verify
-                </button>
-              </div>
-            </div>
+      <div class="edit-user-field">
+        <label for="edit-last-name">{{ languageService.t('editUserModal.lastName') }} <span>*</span></label>
+        <input id="edit-last-name" type="text" dir="auto" formControlName="lastName" autocomplete="family-name"
+          [attr.aria-invalid]="!!formErrors['lastName']">
+        <p *ngIf="formErrors['lastName']" class="edit-user-error" role="alert">{{ formErrors['lastName'] }}</p>
+      </div>
 
-            <div *ngIf="formErrors['email']" class="text-danger">
-              {{ formErrors['email'] }}
-            </div>
-          </div>
+      <div class="edit-user-field">
+        <label for="edit-gender">{{ languageService.t('editUserModal.gender') }} <span>*</span></label>
+        <select id="edit-gender" formControlName="gender" [attr.aria-invalid]="!!formErrors['gender']">
+          <option value="" disabled>{{ languageService.t('editUserModal.selectGender') }}</option>
+          <option value="male">{{ languageService.t('editUserModal.male') }}</option>
+          <option value="female">{{ languageService.t('editUserModal.female') }}</option>
+        </select>
+        <p *ngIf="formErrors['gender']" class="edit-user-error" role="alert">{{ formErrors['gender'] }}</p>
+      </div>
 
-          <!-- <div class="form-group col-md-12">
-            <label for="email">Email</label>
-            <input type="email" class="form-control" id="email" formControlName="email" required>
-            <div *ngIf="formErrors['email']" class="text-danger">
-              {{ formErrors['email'] }}
-            </div>
-          </div> -->
-        </div>
-
+      <div class="edit-user-field edit-user-email-field">
+        <label for="edit-email">{{ languageService.t('editUserModal.email') }}</label>
+        <input id="edit-email" type="email" dir="ltr" [value]="originalUser?.email || ''" readonly autocomplete="email">
+        <span class="edit-email-status" [class.is-verified]="originalUser?.emailVerified">
+          <i class="fa" [class.fa-check-circle]="originalUser?.emailVerified" [class.fa-exclamation-circle]="!originalUser?.emailVerified" aria-hidden="true"></i>
+          {{ languageService.t(originalUser?.emailVerified ? 'editUserModal.emailVerified' : 'editUserModal.emailNotVerified') }}
+        </span>
       </div>
     </div>
 
-    <div class="form-row">
-      <div class="form-group offset-3 col-md-9 text-right">
-        <button type="submit" style="width: 75%; margin: 0px 10px;" class="btn btn-primary">Save Changes</button>
-      </div>
-    </div>
+    <p *ngIf="errMsg" class="edit-user-server-error" role="alert">
+      <i class="fa fa-exclamation-circle" aria-hidden="true"></i>{{ errMsg }}
+    </p>
+
+    <footer class="edit-user-actions">
+      <button type="button" class="edit-user-cancel" [disabled]="saving" (click)="close()">
+        {{ languageService.t('editUserModal.cancel') }}
+      </button>
+      <button type="submit" class="edit-user-save" [disabled]="saving">
+        <i class="fa" [class.fa-save]="!saving" [class.fa-spinner]="saving" [class.fa-spin]="saving" aria-hidden="true"></i>
+        {{ languageService.t(saving ? 'editUserModal.saving' : 'editUserModal.save') }}
+      </button>
+    </footer>
   </form>
-</div>
+</section>

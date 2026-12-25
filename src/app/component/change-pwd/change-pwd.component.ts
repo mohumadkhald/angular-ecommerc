@@ -6,7 +6,6 @@ import {
   Validators,
   ValidatorFn,
   AbstractControl,
-  FormsModule,
   ReactiveFormsModule,
 } from '@angular/forms';
 import {
@@ -14,25 +13,18 @@ import {
   MAT_DIALOG_DATA,
   MatDialogModule,
 } from '@angular/material/dialog';
-import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ConfigService } from '../../service/config.service';
 import { ToastService } from '../../service/toast.service';
-import { SetFirstPasswordComponent } from '../set-first-password/set-first-password.component';
+import { LanguageService } from '../../service/language.service';
+import { AuthService } from '../../service/auth.service';
 
 @Component({
   selector: 'app-change-pwd',
   standalone: true,
   imports: [
-    MatButtonModule,
     MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
   ],
   templateUrl: './change-pwd.component.html',
@@ -41,31 +33,26 @@ import { SetFirstPasswordComponent } from '../set-first-password/set-first-passw
 export class ChangePwdComponent {
   changePwdForm: FormGroup;
   responseMessage: string = '';
-  successMessage: string = '';
   confirmPasswordBlurred: boolean = false;
   baseUrl: string;
-  errMsg: any;
+  saving = false;
 
   constructor(
-    private router: Router,
-    public dialogRef: MatDialogRef<SetFirstPasswordComponent>,
+    public dialogRef: MatDialogRef<ChangePwdComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private fb: FormBuilder,
     private http: HttpClient,
     public toastService: ToastService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    private authService: AuthService,
+    public languageService: LanguageService,
   ) {
     this.baseUrl = configService.getApiUri();
     this.dialogRef.disableClose = true;
     this.changePwdForm = this.fb.group(
       {
         email: [{ value: data.email, disabled: true }],
-        oldPassword: [
-          '',[
-            Validators.required,
-          ]
-
-        ],
+        oldPassword: ['', Validators.required],
         password: [
           '',
           [
@@ -90,36 +77,46 @@ export class ChangePwdComponent {
   };
 
   onOkClick(): void {
+    if (this.saving) {
+      return;
+    }
+
     if (this.changePwdForm.valid) {
       const formValue = this.changePwdForm.getRawValue();
       const url = `${this.baseUrl}/auth/changePwd`;
       const body = {
         password: formValue.password,
-        oldPassword: formValue.oldPassword
+        oldPassword: formValue.oldPassword,
       };
 
       // token value
-      const token = localStorage.getItem('token');
+      const token = this.authService.getToken();
+      if (!token) {
+        this.responseMessage = this.languageService.t('passwordModal.updateFailed');
+        return;
+      }
       const headers = new HttpHeaders().set('Authorization', `Bearer ${token}`);
 
-      this.http.patch(url, body, { headers }).subscribe(
-        (response: any) => {
-          setTimeout(
-            () => this.toastService.add('The Password Set Success', 'success'),
-            3000
-          );
-          this.successMessage = response.message;
-          this.dialogRef.close(); // Close the dialog only on success
+      this.saving = true;
+      this.responseMessage = '';
+      this.http.patch(url, body, { headers }).subscribe({
+        next: (response: any) => {
+          this.saving = false;
+          this.toastService.add(response?.message || this.languageService.t('passwordModal.updated'), 'success');
+          this.dialogRef.close(true);
         },
-        (error) => {
-          console.error('Error setting password:', error);
-          if (error.error.errors) {
+        error: (error) => {
+          this.saving = false;
+          if (error.error?.errors) {
             this.responseMessage = Object.values(error.error.errors).join(', ');
           } else {
-            this.responseMessage = error.error.message;
+            this.responseMessage = error.error?.message || this.languageService.t('passwordModal.updateFailed');
           }
-        }
-      );
+        },
+      });
+    } else {
+      this.changePwdForm.markAllAsTouched();
+      this.responseMessage = this.languageService.t('passwordModal.completeForm');
     }
   }
 
@@ -135,10 +132,4 @@ export class ChangePwdComponent {
     this.dialogRef.close();
   }
 
-  disableAutocomplete(elementId: string) {
-    const element = document.getElementById(elementId);
-    if (element) {
-      element.setAttribute('autocomplete', 'off');
-    }
-  }
 }

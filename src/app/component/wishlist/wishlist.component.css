@@ -1,0 +1,153 @@
+/* ================= WISHLIST ================= */
+h1 {
+  color: #1a1a2e;
+  font-weight: 700;
+  position: relative;
+  display: inline-block;
+}
+
+h1::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, #ff9800, #ff6b00);
+  border-radius: 3px;
+}
+
+/* Card styles */
+.card {
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.card:hover {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  transform: translateY(-6px);
+}
+
+.card-img-top {
+  transition: transform 0.3s ease;
+  border-bottom: 3px solid #ff9800;
+}
+
+.card:hover .card-img-top {
+  transform: scale(1.05);
+}
+
+.card-body {
+  padding: 16px;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+
+.card-text strong {
+  color: #ff6b00;
+  font-size: 1.2rem;
+}
+
+.card-text .text-muted {
+  color: #999 !important;
+  font-size: 0.9rem;
+}
+
+/* Buttons */
+.btn-primary {
+  background: linear-gradient(135deg, #ff9800, #ff6b00) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #ff6b00, #ff4500) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 152, 0, 0.4);
+}
+
+.btn-outline-danger {
+  border-radius: 8px !important;
+  border: 2px solid #ff4444 !important;
+  color: #ff4444 !important;
+  transition: all 0.3s ease;
+}
+
+.btn-outline-danger:hover {
+  background: #ff4444 !important;
+  color: white !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 68, 68, 0.4);
+}
+
+/* Alert */
+.alert-info {
+  background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+  border: none;
+  border-radius: 12px;
+  color: #1a1a2e;
+  font-weight: 500;
+  border-left: 4px solid #2196f3;
+}
+
+.alert-info a {
+  color: #ff9800;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.alert-info a:hover {
+  color: #ff6b00;
+}
+
+/* Spinner */
+.spinner-border {
+  width: 3rem;
+  height: 3rem;
+  color: #ff9800;
+}
+
+/* Pagination */
+.pagination {
+  --bs-pagination-bg: transparent;
+  --bs-pagination-border-color: rgba(255, 152, 0, 0.2);
+}
+
+.page-link {
+  background: transparent;
+  border: 2px solid rgba(255, 152, 0, 0.2);
+  color: #1a1a2e;
+  border-radius: 8px !important;
+  margin: 0 4px;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+.page-link:hover {
+  background: linear-gradient(135deg, #ff9800, #ff6b00);
+  border-color: #ff9800;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+}
+
+.page-item.active .page-link {
+  background: linear-gradient(135deg, #ff9800, #ff6b00);
+  border-color: #ff9800;
+}
+
+.page-item.disabled .page-link {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

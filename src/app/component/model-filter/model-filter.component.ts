@@ -10,6 +10,8 @@ import {
 } from '@angular/router';
 import { CapitalizePipe } from '../../pipe/capitalize.pipe';
 import { CustomRangeSliderComponent } from '../custom-range-slider/custom-range-slider.component';
+import { LanguageService } from '../../service/language.service';
+import { ThemeService } from '../../service/theme.service';
 
 @Component({
   selector: 'app-model-filter',
@@ -39,18 +41,33 @@ export class ModelFilterComponent {
   inStockCount: number;
   outOfStockCount: number;
   activeSub: any;
+  maxPriceLimit: number;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: any,
-    public dialogRef: MatDialogRef<ModelFilterComponent>
+    public dialogRef: MatDialogRef<ModelFilterComponent>,
+    public languageService: LanguageService,
+    public themeService: ThemeService,
   ) {
     this.categoryTitle = data.categoryTitle;
-    this.subCategories = data.subCategories;
-    this.filters = { ...data.filters }; // clone to avoid mutating parent directly
+    this.subCategories = data.subCategories ?? [];
+    this.maxPriceLimit = Number(data.maxPriceLimit) || 25000;
+    this.filters = {
+      minPrice: 0,
+      maxPrice: this.maxPriceLimit,
+      inStock: false,
+      notAvailable: false,
+      discountedOnly: false,
+      colors: [],
+      sizes: [],
+      ...data.filters,
+    };
+    this.filters.colors = Array.isArray(this.filters.colors) ? this.filters.colors : [];
+    this.filters.sizes = Array.isArray(this.filters.sizes) ? this.filters.sizes : [];
     this.subCategoryName = data.subCategoryName;
-    this.colorOptions = data.colorOptions;
-    this.inStockCount = data.inStockCount;
-    this.outOfStockCount = data.outOfStockCount;
+    this.colorOptions = data.colorOptions ?? [];
+    this.inStockCount = data.inStockCount ?? 0;
+    this.outOfStockCount = data.outOfStockCount ?? 0;
     this.activeSub = data.subCategoryName;
   }
 
@@ -67,6 +84,19 @@ export class ModelFilterComponent {
       subCategoryName: this.activeSub,
       filters: this.filters,
     });
+  }
+
+  resetFilters(): void {
+    this.activeSub = this.subCategoryName;
+    this.filters = {
+      minPrice: 0,
+      maxPrice: this.maxPriceLimit,
+      inStock: true,
+      notAvailable: true,
+      discountedOnly: false,
+      colors: [],
+      sizes: [],
+    };
   }
 
   onColorToggle(event: Event): void {
@@ -93,6 +123,12 @@ export class ModelFilterComponent {
     } else {
       this.filters.sizes = this.filters.sizes.filter((s: string) => s !== size);
     }
+  }
+
+  colorLabel(color: string): string {
+    const key = `productFilter.colorOptions.${color.toLowerCase()}`;
+    const label = this.languageService.t(key);
+    return label === key ? color : label;
   }
 }
 

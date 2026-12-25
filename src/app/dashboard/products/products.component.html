@@ -1,98 +1,235 @@
-<div *ngIf="loading" style="margin: 30vh 40vw" class="spinner-container">
-    <mat-spinner></mat-spinner>
-    <div style="width: 200px; margin-top: 20px;" class="spinner-message">Loading, please wait...</div>
-</div>
+<main *ngIf="auth()" class="products-page" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+    <header class="products-header">
+        <div>
+            <p class="products-eyebrow"><i class="fa fa-boxes-stacked" aria-hidden="true"></i>
+                {{ languageService.t('productManagement.catalog') }}</p>
+            <h1>{{ languageService.t('productManagement.title') }}</h1>
+            <p class="products-subtitle">{{ languageService.t('productManagement.description') }}</p>
+        </div>
+        <button type="button" class="products-add-button" (click)="open()">
+            <i class="fa fa-plus" aria-hidden="true"></i>
+            {{ languageService.t('productManagement.addProduct') }}
+        </button>
+    </header>
 
-<div *ngIf="auth() && !loading">
-    <h1 class="text-center my-2">Manage Products</h1>
-    <button class="filter-options" (click)="openFilterModal()">Filter</button>
-    <app-sort-options class="sort-options" style="position: relative; left: -10px;"
-        [currentSortOption]="currentSortOption" [currentElementSizeOption]="currentElementSizeOption"
-        [showSubCatDropdown]="true" [currentEmailSeller]="currentEmailSeller" (emailChange)="onEmailChange($event)"
-        [showEmailDropdown]=true [currentSubCat]="currentSubCat" (sortChange)="onSortChange($event)"
-        (elementChange)="onSizeElementChange($event)" (subCatChange)="onSubCatChange($event)">
-    </app-sort-options>
-    <div class="container">
-        <div class="manage-products-container">
-            <div class="button-group" style="display: flex; align-items: center; gap: 10px;">
-                <a class="btn btn-primary" (click)="open()"><i class="fa fa-plus"></i> Add New Product</a>
-                <a class="btn btn-danger" (click)="deleteProducts()">
-                    <i class="fas fa-trash-alt"></i> Delete Selected Products
-                </a>
-                <a class="btn btn-info" (click)="makeDiscount()">
-                    <i class="fa fa-plus"></i> Discount For Selected
-                </a>
-                <input type="number" [(ngModel)]="discount" placeholder="Set Discount %" class="form-control"
-                    style="width: 100px;">
-
-                <div class="search-prod" style="display: flex; gap: 10px;">
-                    <input type="text" class="form-control" placeholder="Search Products By Name"
-                        (keydown.enter)="onSearch()" [(ngModel)]="nameQuery">
-                    <button class="btn btn-secondary" (click)="onSearch()">Search</button>
-                </div>
+    <section class="products-summary" [attr.aria-label]="languageService.t('productManagement.summary')">
+        <article class="summary-card summary-total">
+            <span class="summary-icon"><i class="fa fa-cubes" aria-hidden="true"></i></span>
+            <div><strong>{{ countProducts }}</strong><span>{{ languageService.t('productManagement.matchingProducts') }}</span></div>
+        </article>
+        <article class="summary-card summary-stock">
+            <span class="summary-icon"><i class="fa fa-circle-check" aria-hidden="true"></i></span>
+            <div><strong>{{ inStockOnPage }}</strong><span>{{ languageService.t('productManagement.inStockOnPage') }}</span></div>
+        </article>
+        <article class="summary-card summary-empty-stock">
+            <div class="stock-summary-content">
+                <span class="summary-icon"><i class="fa fa-circle-xmark" aria-hidden="true"></i></span>
+                <div><strong>{{ outOfStockOnPage }}</strong><span>{{ languageService.t('productManagement.outOfStockOnPage') }}</span></div>
             </div>
+            <div class="stock-filter-toggle" role="group" [attr.aria-label]="languageService.t('productManagement.stockFilter')">
+                <button type="button" [class.is-active]="stockFilter === 'all'" [attr.aria-pressed]="stockFilter === 'all'"
+                    [disabled]="loading" (click)="setStockFilter('all')">
+                    {{ languageService.t('productManagement.allStock') }}
+                </button>
+                <button type="button" [class.is-active]="stockFilter === 'outOfStock'" [attr.aria-pressed]="stockFilter === 'outOfStock'"
+                    [disabled]="loading" (click)="setStockFilter('outOfStock')">
+                    {{ languageService.t('productManagement.outOfStockFilter') }}
+                </button>
+            </div>
+        </article>
+        <article class="summary-card summary-selected">
+            <span class="summary-icon"><i class="fa fa-check-double" aria-hidden="true"></i></span>
+            <div><strong>{{ selectedProductIds.length }}</strong><span>{{ languageService.t('productManagement.selectedProducts') }}</span></div>
+        </article>
+    </section>
+
+    <section class="products-tools" [attr.aria-label]="languageService.t('productManagement.tools')">
+        <div class="products-search">
+            <label for="product-search">{{ languageService.t('productManagement.searchLabel') }}</label>
+            <div class="search-field">
+                <i class="fa fa-search" aria-hidden="true"></i>
+                <input id="product-search" type="search" dir="auto" [(ngModel)]="nameQuery"
+                    [placeholder]="languageService.t('productManagement.searchPlaceholder')"
+                    [attr.aria-label]="languageService.t('productManagement.searchLabel')"
+                    (keydown.enter)="onSearch()">
+                <button *ngIf="nameQuery" type="button" class="search-clear"
+                    [attr.aria-label]="languageService.t('productManagement.clearSearch')" (click)="clearSearch()">
+                    <i class="fa fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <button type="button" class="products-search-button" (click)="onSearch()">
+                {{ languageService.t('productManagement.search') }}
+            </button>
         </div>
 
-        <div class="table-responsive">
-            <table *ngIf="products.length > 0; else noProducts"
-                class="main-table table table-striped table-bordered table-hover">
-                <thead class="thead-dark">
+        <div class="products-tool-actions">
+            <button type="button" class="products-secondary-button" (click)="openFilterModal()">
+                <i class="fa fa-sliders" aria-hidden="true"></i>
+                {{ languageService.t('productManagement.filters') }}
+            </button>
+            <button type="button" class="products-secondary-button" [disabled]="loading" (click)="reloadProducts()">
+                <i class="fa fa-rotate" [class.fa-spin]="loading" aria-hidden="true"></i>
+                {{ languageService.t('productManagement.refresh') }}
+            </button>
+        </div>
+    </section>
+
+    <section class="products-sort-panel" [attr.aria-label]="languageService.t('productManagement.sortAndFilter')">
+        <app-sort-options [currentSortOption]="currentSortOption"
+            [currentElementSizeOption]="currentElementSizeOption" [showSubCatDropdown]="true"
+            [currentEmailSeller]="currentEmailSeller" (emailChange)="onEmailChange($event)"
+            [showEmailDropdown]="true" [currentSubCat]="currentSubCat" (sortChange)="onSortChange($event)"
+            (elementChange)="onSizeElementChange($event)" (subCatChange)="onSubCatChange($event)">
+        </app-sort-options>
+    </section>
+
+    <section class="products-bulk-actions" [attr.aria-label]="languageService.t('productManagement.bulkActions')">
+        <div class="bulk-selection-copy">
+            <span class="bulk-icon"><i class="fa fa-list-check" aria-hidden="true"></i></span>
+            <div>
+                <strong>{{ selectedProductIds.length }} {{ languageService.t('productManagement.selectedProducts') }}</strong>
+                <span>{{ languageService.t('productManagement.bulkHint') }}</span>
+            </div>
+        </div>
+        <div class="bulk-controls">
+            <label class="discount-field">
+                <span>{{ languageService.t('productManagement.discountLabel') }}</span>
+                <input type="number" [(ngModel)]="discount" min="0" max="100" step="1"
+                    [placeholder]="languageService.t('productManagement.discountPlaceholder')"
+                    [attr.aria-label]="languageService.t('productManagement.discountLabel')">
+                <span class="discount-suffix">%</span>
+            </label>
+            <button type="button" class="bulk-discount-button" [disabled]="selectedProductIds.length === 0"
+                (click)="makeDiscount()">
+                <i class="fa fa-tag" aria-hidden="true"></i>
+                {{ languageService.t('productManagement.applyDiscount') }}
+            </button>
+            <button type="button" class="bulk-delete-button" [disabled]="selectedProductIds.length === 0 || loading"
+                (click)="deleteProducts()">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+                {{ languageService.t('productManagement.deleteSelected') }}
+            </button>
+        </div>
+    </section>
+
+    <div *ngIf="loading" class="products-state" role="status" aria-live="polite">
+        <mat-spinner diameter="38"></mat-spinner>
+        <span>{{ languageService.t('productManagement.loading') }}</span>
+    </div>
+
+    <section *ngIf="!loading && loadError" class="products-state products-error" role="alert">
+        <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
+        <p>{{ languageService.t('productManagement.loadFailed') }}</p>
+        <button type="button" class="products-secondary-button" (click)="reloadProducts()">
+            <i class="fa fa-rotate" aria-hidden="true"></i> {{ languageService.t('productManagement.retry') }}
+        </button>
+    </section>
+
+    <section *ngIf="!loading && !loadError" class="products-results">
+        <div *ngIf="products.length > 0; else noProducts" class="products-table-wrap">
+            <table class="products-table">
+                <thead>
                     <tr>
-                        <th>
-                            <input type="checkbox" class="m-2" (change)="makeAllSelected($event)">
-                            #ID
+                        <th class="select-column">
+                            <input type="checkbox" [checked]="areAllProductsSelected"
+                                [indeterminate]="hasPartiallySelectedProducts" [disabled]="products.length === 0"
+                                [attr.aria-label]="languageService.t('productManagement.selectAll')"
+                                (change)="makeAllSelected($event)">
+                            <span>{{ languageService.t('productManagement.id') }}</span>
                         </th>
-                        <th>Product Title</th>
-                        <th>Sub_Category Name</th>
-                        <th>Price</th>
-                        <th>Discount</th>
-                        <th>Email Seller</th>
-                        <th>Image</th>
-                        <th>Stock</th>
-                        <th>Control</th>
+                        <th>{{ languageService.t('productManagement.product') }}</th>
+                        <th>{{ languageService.t('productManagement.category') }}</th>
+                        <th>{{ languageService.t('productManagement.price') }}</th>
+                        <th>{{ languageService.t('productManagement.discount') }}</th>
+                        <th>{{ languageService.t('productManagement.seller') }}</th>
+                        <th>{{ languageService.t('productManagement.stock') }}</th>
+                        <th>{{ languageService.t('productManagement.homepage') }}</th>
+                        <th>{{ languageService.t('productManagement.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr *ngFor="let product of products">
-                        <td>
-                            <input type="checkbox" class="m-2" [(ngModel)]="selectedProducts[product.productId]"
+                        <td class="product-id-cell" [attr.data-label]="languageService.t('productManagement.id')">
+                            <input type="checkbox" [(ngModel)]="selectedProducts[product.productId]"
+                                [attr.aria-label]="languageService.t('productManagement.selectProduct') + ' #' + product.productId"
                                 (change)="toggleProductSelection(product.productId)">
-                            {{ product.productId }}
+                            <span>#{{ product.productId }}</span>
                         </td>
-                        <td>{{ product.productTitle }}</td>
-                        <td>{{ product.subCategory.name }}</td>
-                        <td>${{ product.price }}</td>
-                        <td>{{ product.discountPercent }}%</td>
-                        <td>{{ product.email }}</td>
-                        <td><img width="50" height="50" [src]="product.imageUrls[0]"></td>
-                        <td>{{ product.allQuantity }}</td>
-                        <td>
-                            <a class="btn btn-primary btn-sm mr-1" (click)="detailsProduct(product.productId)"
-                                style="margin-right: 10px;">
-                                <i class="fa fa-circle-info"></i> Details
-                            </a>
-                            <a (click)="edit(product)" class="btn btn-success btn-sm mr-1" style="margin-right: 10px;">
-                                <i class="fa fa-edit"></i> Edit
-                            </a>
-                            <a class="btn btn-danger btn-sm confirm" (click)="deleteProduct(product.productId)">
-                                <i class="fas fa-trash-alt"></i> Delete
-                            </a>
+                        <td class="product-info-cell" [attr.data-label]="languageService.t('productManagement.product')">
+                            <span class="product-image">
+                                <img *ngIf="product.imageUrls && product.imageUrls.length > 0; else productImageFallback"
+                                    [src]="product.imageUrls[0]" [alt]="product.productTitle" loading="lazy">
+                                <ng-template #productImageFallback><i class="fa fa-image" aria-hidden="true"></i></ng-template>
+                            </span>
+                            <span class="product-name" [title]="product.productTitle">{{ product.productTitle || '—' }}</span>
+                        </td>
+                        <td [attr.data-label]="languageService.t('productManagement.category')">{{ product.subCategory?.name || '—' }}</td>
+                        <td class="product-price" [attr.data-label]="languageService.t('productManagement.price')">
+                            {{ product.price | currency:'USD':'symbol':'1.2-2' }}
+                        </td>
+                        <td [attr.data-label]="languageService.t('productManagement.discount')">
+                            <span class="discount-badge" [class.no-discount]="!product.discountPercent">
+                                {{ product.discountPercent || 0 }}%
+                            </span>
+                        </td>
+                        <td [attr.data-label]="languageService.t('productManagement.stock')">
+                            <span class="stock-badge" [class.is-out-of-stock]="!isProductInStock(product)">
+                                <i class="fa" [class.fa-check-circle]="isProductInStock(product)"
+                                    [class.fa-circle-xmark]="!isProductInStock(product)" aria-hidden="true"></i>
+                                {{ isProductInStock(product) ? languageService.t('productManagement.inStock') : languageService.t('productManagement.outOfStock') }}
+                                <strong>{{ getAvailableQuantity(product) }}</strong>
+                            </span>
+                        </td>
+                        <td [attr.data-label]="languageService.t('productManagement.homepage')">
+                            <button type="button" class="row-action featured-action" [class.is-featured]="product.featuredOnHome"
+                                [disabled]="isUpdatingFeaturedProduct(product.productId) || (!product.featuredOnHome && !isProductInStock(product))"
+                                [attr.aria-label]="languageService.t(product.featuredOnHome ? 'productManagement.removeFeatured' : 'productManagement.featureOnHome') + ' ' + product.productTitle"
+                                (click)="toggleFeaturedOnHome(product)">
+                                <i class="fa" [class.fa-star]="product.featuredOnHome" [class.fa-star-half-stroke]="!product.featuredOnHome"
+                                    [class.fa-spin]="isUpdatingFeaturedProduct(product.productId)" aria-hidden="true"></i>
+                                <span>{{ languageService.t(isUpdatingFeaturedProduct(product.productId) ? 'productManagement.updatingFeatured' : (product.featuredOnHome ? 'productManagement.removeFeatured' : 'productManagement.featureOnHome')) }}</span>
+                            </button>
+                        </td>
+                        <td class="product-actions" [attr.data-label]="languageService.t('productManagement.actions')">
+                            <button type="button" class="row-action details-action"
+                                [attr.aria-label]="languageService.t('productManagement.details') + ' ' + product.productTitle"
+                                (click)="detailsProduct(product.productId)">
+                                <i class="fa fa-circle-info" aria-hidden="true"></i><span>{{ languageService.t('productManagement.details') }}</span>
+                            </button>
+                            <button type="button" class="row-action edit-action"
+                                [attr.aria-label]="languageService.t('productManagement.edit') + ' ' + product.productTitle"
+                                (click)="edit(product)">
+                                <i class="fa fa-pen" aria-hidden="true"></i><span>{{ languageService.t('productManagement.edit') }}</span>
+                            </button>
+                            <button type="button" class="row-action delete-action"
+                                [attr.aria-label]="languageService.t('productManagement.delete') + ' ' + product.productTitle"
+                                (click)="deleteProduct(product.productId)">
+                                <i class="fa fa-trash" aria-hidden="true"></i><span>{{ languageService.t('productManagement.delete') }}</span>
+                            </button>
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
-        <app-pagination *ngIf="products.length > 0;" [currentPage]="currentPage" [totalPages]="totalPages"
+        <app-pagination *ngIf="products.length > 0" [currentPage]="currentPage" [totalPages]="totalPages"
             (pageChange)="onPageChange($event)">
         </app-pagination>
 
         <ng-template #noProducts>
-            <div class="cont-notfound">
-                <div class="text-center">
-                    <h1 class="not-found-title"><span class="text-danger">No Products Found</span></h1>
+            <div class="products-empty">
+                <span class="empty-icon"><i class="fa fa-box-open" aria-hidden="true"></i></span>
+                <h2>{{ languageService.t(nameQuery.trim() ? 'productManagement.noSearchResults' : 'productManagement.noProducts') }}</h2>
+                <p>{{ languageService.t(nameQuery.trim() ? 'productManagement.noSearchDescription' : 'productManagement.noProductsDescription') }}</p>
+                <div class="empty-actions">
+                    <button *ngIf="nameQuery.trim()" type="button" class="products-secondary-button" (click)="clearSearch()">
+                        {{ languageService.t('productManagement.clearSearch') }}
+                    </button>
+                    <button *ngIf="!nameQuery.trim()" type="button" class="products-add-button" (click)="open()">
+                        <i class="fa fa-plus" aria-hidden="true"></i> {{ languageService.t('productManagement.addProduct') }}
+                    </button>
                 </div>
             </div>
         </ng-template>
-    </div>
-</div>
+    </section>
+</main>

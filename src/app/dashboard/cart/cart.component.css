@@ -1,0 +1,9 @@
+
+/* ================= RTL SUPPORT ================= */
+[dir="rtl"] {
+  text-align: right;
+}
+[dir="rtl"] input,
+[dir="rtl"] textarea {
+  text-align: right;
+}

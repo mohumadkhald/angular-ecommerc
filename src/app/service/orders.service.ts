@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
@@ -16,14 +16,36 @@ export class OrdersService {
     private configService: ConfigService) {
       this.apiUrl = configService.getApiUri();
      }
-  private token = this.authService.getToken(); // Replace with your actual token
-
-  getUserOrders(): Observable<any[]> {
+  getUserOrders(status?: string, page = 0, pageSize = 10): Observable<any> {
+    const token = this.authService.getToken();
     const headers = new HttpHeaders({
       'Content-Type': 'application/json',
-      'Authorization': `${this.token}` // Replace with your actual token
+      'Authorization': `Bearer ${token}`
+    });
+    let params = new HttpParams()
+      .set('page', page)
+      .set('pageSize', pageSize);
+
+    if (status) {
+      params = params.set('status', status);
+    }
+
+    return this.http.get<any>(`${this.apiUrl}/orders/user`, { headers, params });
+  }
+
+  getUserOrderById(orderId: number): Observable<any> {
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${this.authService.getToken()}`,
+    });
+    return this.http.get<any>(`${this.apiUrl}/orders/user/${orderId}`, { headers });
+  }
+
+  cancelUserOrder(orderId: number): Observable<void> {
+    const token = this.authService.getToken();
+    const headers = new HttpHeaders({
+      'Authorization': `Bearer ${token}`
     });
 
-    return this.http.get<any[]>(`${this.apiUrl}/orders/user`, { headers });
+    return this.http.post<void>(`${this.apiUrl}/orders/${orderId}/cancel`, {}, { headers });
   }
 }

@@ -95,3 +95,7 @@
     visibility: visible;
   }
 }
+/* ================= RTL SUPPORT ================= */
+[dir="rtl"] .profile-admin-container {
+  text-align: right;
+}

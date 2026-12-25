@@ -1,0 +1,159 @@
+<section class="issue-modal" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <header class="issue-modal-header">
+    <span class="issue-modal-icon"><i class="fa fa-triangle-exclamation" aria-hidden="true"></i></span>
+    <div class="issue-modal-heading">
+      <p>{{ languageService.t('issues.reportNew') }}</p>
+      <h2>{{ languageService.t('issues.title') }}</h2>
+      <span>{{ languageService.t('issues.formSubtitle') }}</span>
+    </div>
+    <button type="button" class="issue-modal-close" (click)="onCancel()" [disabled]="submitting"
+      [attr.aria-label]="languageService.t('issues.closeModal')">
+      <i class="fa fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="issue-modal-body">
+    <form class="issue-form" [formGroup]="issueForm" (ngSubmit)="onSubmit()">
+
+            <!-- Title -->
+            <div class="issue-form-field issue-field-title">
+              <label for="title" class="form-label">
+                {{ languageService.t('issues.titleLabel') }} <span class="text-danger">*</span>
+              </label>
+              <input
+                type="text"
+                dir="auto"
+                class="form-control"
+                id="title"
+                formControlName="title"
+                placeholder="{{ languageService.t('issues.titlePlaceholder') }}"
+                [class.is-invalid]="title?.touched && title?.invalid"
+              >
+              <div class="invalid-feedback" *ngIf="title?.touched && title?.errors">
+                <span *ngIf="title?.errors?.['required']">{{ languageService.t('common.required') }}</span>
+                <span *ngIf="title?.errors?.['minlength']">{{ languageService.t('issues.titleMinLength') }}</span>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="issue-form-field issue-field-description">
+              <label for="description" class="form-label">
+                {{ languageService.t('issues.descriptionLabel') }} <span class="text-danger">*</span>
+              </label>
+              <textarea
+                dir="auto"
+                class="form-control"
+                id="description"
+                formControlName="description"
+                rows="3"
+                placeholder="{{ languageService.t('issues.descriptionPlaceholder') }}"
+                [class.is-invalid]="description?.touched && description?.invalid"
+              ></textarea>
+              <div class="invalid-feedback" *ngIf="description?.touched && description?.errors">
+                <span *ngIf="description?.errors?.['required']">{{ languageService.t('common.required') }}</span>
+                <span *ngIf="description?.errors?.['minlength']">{{ languageService.t('issues.descriptionMinLength') }}</span>
+              </div>
+              <small class="text-muted">{{ description?.value?.length || 0 }} / 2000</small>
+            </div>
+
+            <!-- Type & Severity -->
+            <div class="issue-form-grid issue-form-options">
+              <div class="issue-form-field">
+                <label for="type" class="form-label">
+                  {{ languageService.t('issues.typeLabel') }} <span class="text-danger">*</span>
+                </label>
+                <select
+                  class="form-select"
+                  id="type"
+                  formControlName="type"
+                >
+                  <option *ngFor="let type of issueTypes" [value]="type.value">
+                    {{ languageService.t(type.labelKey) }}
+                  </option>
+                </select>
+              </div>
+              <div class="issue-form-field">
+                <label for="severity" class="form-label">
+                  {{ languageService.t('issues.severityLabel') }} <span class="text-danger">*</span>
+                </label>
+                <select
+                  class="form-select"
+                  id="severity"
+                  formControlName="severity"
+                >
+                  <option *ngFor="let sev of severities" [value]="sev.value">
+                    {{ languageService.t(sev.labelKey) }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="issue-form-grid issue-form-contact">
+              <!-- Email -->
+              <div class="issue-form-field issue-field-email">
+                <label for="email" class="form-label">
+                  {{ languageService.t('issues.emailLabel') }}
+                </label>
+                <input
+                  type="email"
+                  class="form-control"
+                  id="email"
+                  formControlName="userEmail"
+                  placeholder="{{ languageService.t('issues.emailPlaceholder') }}"
+                >
+                <small class="text-muted">{{ languageService.t('issues.emailHint') }}</small>
+              </div>
+
+              <!-- Screenshot -->
+              <div class="issue-form-field issue-field-screenshot">
+                <label for="screenshot" class="form-label">
+                  {{ languageService.t('issues.screenshotLabel') }}
+                </label>
+                <input
+                  type="file"
+                  class="form-control"
+                  id="screenshot"
+                  accept="image/*"
+                  (change)="onFileSelected($event)"
+                >
+                <small class="text-muted">{{ languageService.t('issues.screenshotHint') }}</small>
+
+                <!-- Preview -->
+                <div *ngIf="previewUrl" class="issue-preview">
+                  <img [src]="previewUrl" [alt]="languageService.t('issues.screenshotLabel')">
+                  <button
+                    type="button"
+                    class="issue-preview-remove"
+                    (click)="removePreview()"
+                    [attr.aria-label]="languageService.t('issues.removeScreenshot')"
+                  >
+                    <i class="fa fa-times" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <footer class="issue-form-actions">
+              <button
+                type="button"
+                class="issue-cancel-button"
+                (click)="onCancel()"
+                [disabled]="submitting"
+              >
+                <i class="fa fa-arrow-left me-1"></i>
+                {{ languageService.t('common.cancel') }}
+              </button>
+              <button
+                type="submit"
+                class="issue-submit-button"
+                [disabled]="issueForm.invalid || submitting"
+              >
+                <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+                <i class="fa fa-paper-plane me-1"></i>
+                {{ languageService.t('issues.submit') }}
+              </button>
+            </footer>
+          </form>
+  </div>
+</section>

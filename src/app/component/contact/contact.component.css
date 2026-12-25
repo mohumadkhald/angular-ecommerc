@@ -112,3 +112,12 @@ body {
 .contact-form .submit-button-wrapper input:hover {
   background-color: #1459e5;
 }
+
+/* ================= RTL SUPPORT ================= */
+[dir="rtl"] .contact-form {
+  text-align: right;
+}
+[dir="rtl"] .contact-form input,
+[dir="rtl"] .contact-form textarea {
+  text-align: right;
+}

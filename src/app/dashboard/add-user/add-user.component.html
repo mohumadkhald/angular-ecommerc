@@ -1,69 +1,67 @@
-<div class="modal-header">
-    <h4 class="modal-title">Add New User</h4>
-    <button type="button" class="close" aria-label="Close" (click)="close()">
-        <span aria-hidden="true">&times;</span>
-    </button>
-</div>
-<div class="modal-body">
-    <form [formGroup]="userForm" (ngSubmit)="onSubmit()">
-        <div class="row">
-            <div class="offset-3 col-7">
-                <div class="form-row">
-                    <div class="form-group col-md-12">
-                        <label for="firstName">First Name</label>
-                        <input type="text" class="form-control" id="firstName" formControlName="firstname" required>
-                        <div *ngIf="formErrors['firstname']" class="text-danger">
-                            {{ formErrors['firstname'] }}
-                        </div>
-                    </div>
-                    <div class="form-group col-md-12 mt-2">
-                        <label for="lastName">Last Name</label>
-                        <input type="text" class="form-control" id="lastName" formControlName="lastname" required>
-                        <div *ngIf="formErrors['lastname']" class="text-danger">
-                            {{ formErrors['lastname'] }}
-                        </div>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group col-md-12">
-                        <label for="gender">Gender</label>
-                        <select class="form-control" id="gender" formControlName="gender" required>
-                            <option value="" disabled>Select gender</option>
-                            <option value="male">Male</option>
-                            <option value="female">Female</option>
-                        </select>
-                        <div *ngIf="formErrors['gender']" class="text-danger">
-                            {{ formErrors['gender'] }}
-                        </div>
-                    </div>
-                    <div class="form-group col-md-12 mt-2">
-                        <label for="email">Email</label>
-                        <input type="email" class="form-control" id="email" formControlName="email" required>
-                        <div *ngIf="formErrors['email']" class="text-danger">
-                            {{ formErrors['email'] }}
-                        </div>
-                        <div *ngIf="errMsg" class="text-danger">
-                            {{errMsg}}
-                        </div>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group col-md-12">
-                        <label for="new-passwd">Password</label>
-                        <input type="password" class="form-control" id="new-passwd" formControlName="password"
-                            autocomplete="new-password" required>
-                        <div *ngIf="formErrors['password']" class="text-danger">
-                            {{ formErrors['password'] }}
-                        </div>
-                    </div>
-                </div>
+<section class="add-user-modal" aria-labelledby="add-user-title">
+    <header class="add-user-header">
+        <div class="header-icon" aria-hidden="true"><i class="fa fa-user-plus"></i></div>
+        <div class="header-copy">
+            <p class="header-eyebrow">USER MANAGEMENT</p>
+            <h2 id="add-user-title">Add new user</h2>
+            <p class="header-description">Create an account and grant access to your store.</p>
+        </div>
+        <button type="button" class="close-button" aria-label="Close" (click)="close()">
+            <i class="fa fa-times" aria-hidden="true"></i>
+        </button>
+    </header>
+
+    <form class="add-user-form" [formGroup]="userForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="field-grid">
+            <div class="form-field">
+                <label for="firstName">First name <span aria-hidden="true">*</span></label>
+                <input type="text" dir="auto" id="firstName" formControlName="firstname" autocomplete="given-name"
+                    placeholder="Enter first name" required [attr.aria-invalid]="!!formErrors['firstname']">
+                <p *ngIf="formErrors['firstname']" class="field-error" role="alert">{{ formErrors['firstname'] }}</p>
+            </div>
+
+            <div class="form-field">
+                <label for="lastName">Last name <span aria-hidden="true">*</span></label>
+                <input type="text" dir="auto" id="lastName" formControlName="lastname" autocomplete="family-name"
+                    placeholder="Enter last name" required [attr.aria-invalid]="!!formErrors['lastname']">
+                <p *ngIf="formErrors['lastname']" class="field-error" role="alert">{{ formErrors['lastname'] }}</p>
+            </div>
+
+            <div class="form-field">
+                <label for="email">Email address <span aria-hidden="true">*</span></label>
+                <input type="email" dir="ltr" id="email" formControlName="email" autocomplete="email"
+                    placeholder="name@example.com" required [attr.aria-invalid]="!!formErrors['email']">
+                <p *ngIf="formErrors['email']" class="field-error" role="alert">{{ formErrors['email'] }}</p>
+            </div>
+
+            <div class="form-field">
+                <label for="gender">Gender <span aria-hidden="true">*</span></label>
+                <select id="gender" formControlName="gender" required [attr.aria-invalid]="!!formErrors['gender']">
+                    <option value="" disabled>Select gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+                <p *ngIf="formErrors['gender']" class="field-error" role="alert">{{ formErrors['gender'] }}</p>
+            </div>
+
+            <div class="form-field password-field">
+                <label for="new-passwd">Password <span aria-hidden="true">*</span></label>
+                <input type="password" dir="ltr" id="new-passwd" formControlName="password"
+                    autocomplete="new-password" placeholder="Create a password" required
+                    [attr.aria-invalid]="!!formErrors['password']">
+                <p *ngIf="formErrors['password']" class="field-error" role="alert">{{ formErrors['password'] }}</p>
             </div>
         </div>
 
-        <div class="form-row">
-            <div class="form-group offset-3 col-md-9 text-right">
-                <button type="submit" style="width: 75%; margin: 0px 10px;" class="btn btn-primary">Add User</button>
-            </div>
-        </div>
+        <p *ngIf="errMsg" class="server-error" role="alert">
+            <i class="fa fa-exclamation-circle" aria-hidden="true"></i>{{ errMsg }}
+        </p>
+
+        <footer class="form-actions">
+            <button type="button" class="cancel-button" (click)="close()">Cancel</button>
+            <button type="submit" class="submit-button">
+                <i class="fa fa-user-plus" aria-hidden="true"></i> Add user
+            </button>
+        </footer>
     </form>
-</div>
+</section>

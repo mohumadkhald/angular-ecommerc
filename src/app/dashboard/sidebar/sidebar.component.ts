@@ -1,8 +1,11 @@
 import {
   Component,
+  EventEmitter,
   ElementRef,
   HostListener,
+  Input,
   OnInit,
+  Output,
   ViewChild,
 } from '@angular/core';
 import {
@@ -22,6 +25,8 @@ import { ToastService } from '../../service/toast.service';
 import { CustomRangeSliderComponent } from '../../component/custom-range-slider/custom-range-slider.component';
 import { ProductsService } from '../../dashboard-service/products.service';
 import { UsersService } from '../../dashboard-service/users.service';
+import { LanguageService } from '../../service/language.service';
+import { AuthService } from '../../service/auth.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -37,6 +42,8 @@ import { UsersService } from '../../dashboard-service/users.service';
   styleUrl: './sidebar.component.css',
 })
 export class SidebarComponent implements OnInit {
+  @Input() mobileMenuOpen = false;
+  @Output() mobileMenuOpenChange = new EventEmitter<boolean>();
   showFilter: boolean = false;
   currentSubCategoryImage: any;
   openSubLists: { [key: string]: boolean } = {};
@@ -84,10 +91,22 @@ export class SidebarComponent implements OnInit {
     private route: ActivatedRoute,
     private titleService: Title,
     public toastService: ToastService,
+    public languageService: LanguageService,
+    private authService: AuthService,
   ) {}
 
   getPageTitle(): string {
     return this.titleService.getTitle();
+  }
+
+  logout(): void {
+    this.authService.logout().subscribe(() => {
+      this.router.navigate(['/auth/login']);
+    });
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpenChange.emit(false);
   }
 
   ngOnInit(): void {

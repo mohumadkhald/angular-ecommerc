@@ -3,6 +3,7 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../dashboard-service/products.service';
 import { SubCategoriesService } from '../../dashboard-service/sub-categories.service';
+import { LanguageService } from '../../service/language.service';
 
 @Component({
   selector: 'app-sort-options',
@@ -30,7 +31,8 @@ export class SortOptionsComponent implements OnInit {
 
   constructor(
     private productsService: ProductsService,
-    private subCateogyService: SubCategoriesService
+    private subCateogyService: SubCategoriesService,
+    public languageService: LanguageService,
   ) {}
   ngOnInit(): void {
     this.getEmailsSellers();

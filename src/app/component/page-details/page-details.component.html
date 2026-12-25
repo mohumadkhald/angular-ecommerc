@@ -1,18 +1,24 @@
-<div *ngIf="loading" style="margin: 30vh 50vw" class="spinner-container">
-    <mat-spinner></mat-spinner>
-    <div style="width: 200px; margin-top: 20px;" class="spinner-message">Loading, please wait...</div>
+<div *ngIf="loading" class="spinner-container" role="status" aria-live="polite">
+    <mat-spinner diameter="42"></mat-spinner>
+    <div class="spinner-message">Loading product details...</div>
 </div>
 <div *ngIf="productItem && !loading" class="product-page">
 
     <!-- Breadcrumb -->
-    <nav class="breadcrumb">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <span routerLink="/">Home</span> ›
-        <span routerLink="/categories/{{productItem.subCategory.categoryName}}">
-            {{productItem.subCategory.categoryName}}
-        </span> ›
-        <span routerLink="/categories/{{productItem.subCategory.categoryName}}/{{productItem.subCategory.name}}">
-            {{productItem.subCategory.name}}
-        </span> ›
+        <ng-container *ngIf="productItem.subCategory as subCategory">
+            <ng-container *ngIf="subCategory.categoryName">
+                <span [routerLink]="['/categories', subCategory.categoryName]">
+                    {{ subCategory.categoryName }}
+                </span> ›
+            </ng-container>
+            <ng-container *ngIf="subCategory.name">
+                <span [routerLink]="['/categories', subCategory.categoryName, subCategory.name]">
+                    {{ subCategory.name }}
+                </span> ›
+            </ng-container>
+        </ng-container>
         <span>{{ productItem.productTitle }}</span>
     </nav>
 
@@ -20,16 +26,25 @@
 
         <section class="gallery">
             <div class="thumbs">
-                <img *ngFor="let img of productItem.imageUrls" [src]="img" (mouseenter)="hoverImage(img, 0)"
+                <img *ngFor="let img of productItem.imageUrls; let i = index" [src]="img"
+                    [alt]="productItem.productTitle + ' image ' + (i + 1)"
+                    (mouseenter)="hoverImage(img, i)" (click)="hoverImage(img, i)"
                     [class.active]="img === selectedImage" />
             </div>
 
             <div class="image-view" (mousemove)="!isMobile && onMouseMove($event)" (mouseenter)="toggleLens(true)"
                 (mouseleave)="toggleLens(false)" (click)="toggleMobileZoom()">
-                <img #mainImage [src]="selectedImage" [class.mobile-zoom]="mobileZoom && isMobile" />
+                <img *ngIf="selectedImage; else noProductImage" #mainImage [src]="selectedImage" [alt]="productItem.productTitle"
+                    [class.mobile-zoom]="mobileZoom && isMobile" />
+                <ng-template #noProductImage>
+                    <div class="no-product-image" role="img" aria-label="No product image available">
+                        <i class="fa fa-image" aria-hidden="true"></i>
+                        <span>No product image available</span>
+                    </div>
+                </ng-template>
 
                 <!-- 🔍 Desktop Lens -->
-                <div #lens class="lens" *ngIf="isHovering && !isMobile"
+                <div #lens class="lens" *ngIf="selectedImage && isHovering && !isMobile"
                     [style.backgroundImage]="'url(' + selectedImage + ')'" [style.backgroundPosition]="lensPosition">
                 </div>
             </div>
@@ -42,14 +57,19 @@
             <h1>{{ productItem.productTitle }}</h1>
 
             <!-- Rating -->
-            <div class="rating">
-                ⭐⭐⭐⭐☆ <span>(128 reviews)</span>
-            </div>
-
-            <app-star-rating [rating]="productItem.rating"></app-star-rating>
+            <a class="rating" href="#reviews" aria-label="Read customer reviews">
+                <span class="rating-star">★</span>
+                <strong>{{ averageRating ? (averageRating | number: '1.1-1') : 'New' }}</strong>
+                <span>({{ reviewCount }} reviews)</span>
+            </a>
             <!-- Price -->
             <div class="price">
-                ₹ {{ productItem.price }}
+                <span>
+                    {{ (productItem.discountPercent > 0 && productItem.discountPrice ? productItem.discountPrice : productItem.price) | currency:'USD':'symbol':'1.2-2' }}
+                </span>
+                <del *ngIf="productItem.discountPercent > 0 && productItem.discountPrice">
+                    {{ productItem.price | currency:'USD':'symbol':'1.2-2' }}
+                </del>
                 <span *ngIf="productItem.discountPercent" class="discount">
                     -{{ productItem.discountPercent }}%
                 </span>
@@ -61,7 +81,7 @@
             </div>
 
             <!-- Variations -->
-            <div *ngIf="productItem.productVariations[0]?.color !== 'no_color'" class="variants">
+            <div *ngIf="hasSelectableVariations" class="variants">
                 <h4 class="text-danger">Select Variant</h4>
                 <button *ngFor="let v of productItem.productVariations" (click)="getSize(v.size, v.color)"
                     [disabled]="v.quantity === 0" [class.selected]="
@@ -75,25 +95,20 @@
             <!-- Quantity -->
             <div class="qty">
                 <label>Qty</label>
-                <input type="number" min="1" [(ngModel)]="quantity">
+                <input type="number" min="1" step="1" [max]="maxQuantity" [(ngModel)]="quantity">
             </div>
-            <div *ngIf="!validateQuantity() && selectedColor" class="error text-danger">
-                Quantity exceeds available stock ({{ maxQuantity }} available).
+            <div *ngIf="hasSelectableVariations && !selectedColor && !selectedSize" class="error text-danger">
+                Select a variant before adding this product to your cart.
             </div>
-            <div *ngIf="!validateQuantity() && productItem.productVariations[0]?.color == 'no_color'"
-                class="error text-danger">
+            <div *ngIf="!validateQuantity() && (!hasSelectableVariations || selectedColor || selectedSize)" class="error text-danger">
                 Quantity exceeds available stock ({{ maxQuantity }} available).
             </div>
             <!-- Buttons -->
             <div class="actions">
-                <!-- <button *ngIf="productItem.productVariations[0]?.color != 'no_color'" class="cart"
-                    (click)="open(productItem)">
-                    Add to Cart
-                </button> -->
                 <button class="btn btn-primary" [disabled]="!validateQuantity()" (click)="openSimple(productItem)">
                     Add to Cart
                 </button>
-                <button class="btn btn-dark">
+                <button class="btn btn-dark" [disabled]="!validateQuantity()" (click)="buyNow(productItem)">
                     Buy Now
                 </button>
             </div>
@@ -111,24 +126,11 @@
     <section class="details">
         <details open>
             <summary>Description</summary>
-            <p>{{ productItem.description }}</p>
-        </details>
-
-        <details>
-            <summary>Specifications</summary>
-            <ul>
-                <li>High Quality</li>
-                <li>12 Months Warranty</li>
-            </ul>
-        </details>
-
-        <details>
-            <summary>Reviews</summary>
-            <p>No reviews yet</p>
+            <p>{{ productItem.description || 'No description available.' }}</p>
         </details>
     </section>
 
-    <section *ngIf="productItem" class="recommended-products m-5">
+    <section *ngIf="productItem" id="recommendations" class="recommended-products m-5">
         <h2>Recommended for You</h2>
         <div class="d-flex align-items-center position-relative">
 
@@ -141,22 +143,103 @@
                         *ngFor="let item of recommendedProducts.slice(startIndex, startIndex + itemsPerPage); let i = index">
                         <div class="recommended-item">
                             <div *ngIf="item.discountPercent > 0" class="offer-badge">Offer</div>
-                            <img [src]="item.imageUrls[0]" alt="{{ item.productTitle }}"
+                            <img *ngIf="item.imageUrls?.[0]" [src]="item.imageUrls[0]" alt="{{ item.productTitle }}"
                                 (click)="redirectToDetails(item)">
-                            <h5 [routerLink]="['/products', item.productId]">{{ item.productTitle }}</h5>
-                            <h6><span class="text-danger">₹{{ item.price }}</span></h6>
+                            <div *ngIf="!item.imageUrls?.[0]" class="recommended-image-placeholder" aria-hidden="true">
+                                <i class="fa fa-image"></i>
+                            </div>
+                            <h5 (click)="redirectToDetails(item)" (keydown.enter)="redirectToDetails(item)"
+                                tabindex="0" role="link">{{ item.productTitle }}</h5>
+                            <h6><span class="text-danger">{{ (item.discountPercent > 0 && item.discountPrice ? item.discountPrice : item.price) | currency:'USD':'symbol':'1.2-2' }}</span></h6>
                         </div>
                     </ng-container>
                     <!-- Show All button after last visible item -->
-                    <div *ngIf="maxReached" class="recommended-item show-all-btn">
+                    <div *ngIf="maxReached && recommendedProducts.length" class="recommended-item show-all-btn">
                         <button class="btn btn-primary" (click)="goToAllProducts()">Show All</button>
                     </div>
                 </ng-container>
             </div>
 
-            <!-- Right Button -->
             <button class="scroll-btn right" (click)="scrollRight()" [disabled]="maxReached">&#8250;</button>
         </div>
     </section>
 
+    <!-- Reviews Section -->
+    <section *ngIf="productItem" id="reviews" class="reviews-section m-5">
+        <h2>Customer Reviews</h2>
+
+        <!-- Average Rating -->
+        <div class="rating-summary mb-4">
+            <div class="d-flex align-items-center">
+                <h3 class="me-3">{{ averageRating ? (averageRating | number: '1.1-1') : 'N/A' }}</h3>
+                <div class="stars">
+                    <span *ngFor="let star of [1,2,3,4,5]" class="fa fa-star"
+                          [class.fa-star]="star <= (averageRating || 0)"
+                          [class.fa-star-o]="star > (averageRating || 0)"
+                          style="color: #ffa41c; font-size: 1.2rem;"></span>
+                </div>
+                <span class="ms-2 text-muted">({{ reviewCount }} reviews)</span>
+            </div>
+        </div>
+
+        <!-- Write a Review (if logged in) -->
+        <div *ngIf="authService.isLoggedIn()" class="write-review mb-4 p-3 border rounded">
+            <h4>Write a Review</h4>
+            <div class="mb-2">
+                <label class="form-label">Your Rating</label>
+                <div class="d-flex align-items-center">
+                    <span *ngFor="let star of [1,2,3,4,5]"
+                          (click)="newReviewRating = star"
+                          style="cursor: pointer; font-size: 1.5rem;">
+                        <i class="fa fa-star" [class.text-warning]="star <= newReviewRating"
+                           [class.text-muted]="star > newReviewRating"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label">Your Comment (optional)</label>
+                <textarea dir="auto" class="form-control" [(ngModel)]="newReviewComment" rows="3"
+                          placeholder="Share your thoughts about this product..."></textarea>
+            </div>
+            <button class="btn btn-primary" (click)="submitReview()">Submit Review</button>
+        </div>
+
+        <div *ngIf="!authService.isLoggedIn()" class="alert alert-info">
+            <a routerLink="/auth/login">Sign in</a> to write a review.
+        </div>
+
+        <!-- Reviews List -->
+        <div *ngIf="reviews.length === 0 && !reviewSubmitted" class="alert alert-info">
+            No reviews yet. Be the first to review this product!
+        </div>
+
+        <div class="reviews-list">
+            <div *ngFor="let review of reviews" class="review-item p-3 border-bottom">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="me-2" style="width: 40px; height: 40px; border-radius: 50%; background: #eee;
+                                             display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                        {{ review.userFirstname?.charAt(0) || 'U' }}
+                    </div>
+                    <div>
+                        <strong>{{ review.userFirstname }} {{ review.userLastname }}</strong>
+                        <div class="stars">
+                            <span *ngFor="let star of [1,2,3,4,5]" class="fa fa-star"
+                                  [class.fa-star]="star <= review.rating"
+                                  [class.fa-star-o]="star > review.rating"
+                                  style="color: #ffa41c;"></span>
+                        </div>
+                    </div>
+                    <small class="ms-auto text-muted">{{ review.createdAt | date: 'shortDate' }}</small>
+                </div>
+                <p *ngIf="review.comment" class="mb-0">{{ review.comment }}</p>
+            </div>
+        </div>
+    </section>
 </div>
+
+<section *ngIf="showNotFound && !loading" class="product-not-found" role="alert">
+    <i class="fa fa-box-open" aria-hidden="true"></i>
+    <h1>Product not found</h1>
+    <p>This product may have been removed or the link is invalid.</p>
+    <a routerLink="/">Return to store</a>
+</section>

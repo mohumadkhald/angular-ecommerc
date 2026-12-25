@@ -1,16 +1,19 @@
-/* tslint:disable:no-unused-variable */
-
-import { TestBed, async, inject } from '@angular/core/testing';
+import { HttpParams } from '@angular/common/http';
+import { of } from 'rxjs';
 import { ProductService } from './product.service';
 
-describe('Service: Products', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [ProductService]
-    });
-  });
+describe('ProductService', () => {
+  it('requests discounted products from the filtered products endpoint', () => {
+    const http = jasmine.createSpyObj('HttpClient', ['get']);
+    http.get.and.returnValue(of({ content: [] }));
+    const service = new ProductService(http, { getApiUri: () => '/api' } as any);
 
-  it('should ...', inject([ProductService], (service: ProductService) => {
-    expect(service).toBeTruthy();
-  }));
+    service.getProducts('Shoes', '', 'price', 'asc', 0, 250000, 0, 20, [], [], null, true).subscribe();
+
+    const [url, options] = http.get.calls.mostRecent().args;
+    const params = options.params as HttpParams;
+    expect(url).toBe('/api/products');
+    expect(params.get('subCategory')).toBe('Shoes');
+    expect(params.get('discountedOnly')).toBe('true');
+  });
 });

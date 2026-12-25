@@ -60,3 +60,10 @@
     margin-top: -5px;
   }
   
+/* ================= RTL SUPPORT ================= */
+[dir="rtl"] .address-form {
+  text-align: right;
+}
+[dir="rtl"] .address-form input {
+  text-align: right;
+}

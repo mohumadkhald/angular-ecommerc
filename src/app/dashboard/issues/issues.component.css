@@ -1,0 +1,552 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.admin-issues-page {
+  width: min(100% - 32px, 1180px);
+  margin: 24px auto 48px;
+  color: var(--dashboard-text, #172b4d);
+}
+
+.issues-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid var(--dashboard-border, #e2e8f0);
+  border-radius: 20px;
+  background: var(--dashboard-surface, #fff);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, .06);
+}
+
+.issues-heading-copy {
+  min-width: 0;
+}
+
+.issues-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  color: var(--dashboard-accent, #176b78);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .04em;
+}
+
+.issues-page-header h1 {
+  margin: 0;
+  color: var(--dashboard-text, #172b4d);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 800;
+}
+
+.issues-page-header p {
+  margin: 8px 0 0;
+  color: var(--dashboard-muted, #64748b);
+  line-height: 1.6;
+}
+
+.issues-refresh-button,
+.issues-retry-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  padding: 9px 14px;
+  border: 1px solid var(--dashboard-border, #d5e0e7);
+  border-radius: 11px;
+  color: var(--dashboard-text, #172b4d);
+  background: var(--dashboard-surface, #fff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .16s ease, color .16s ease, background .16s ease;
+}
+
+.issues-refresh-button i {
+  color: var(--dashboard-accent, #176b78);
+}
+
+.issues-refresh-button:hover:not(:disabled),
+.issues-retry-button:hover {
+  border-color: var(--dashboard-accent, #176b78);
+  color: var(--dashboard-accent, #176b78);
+  background: var(--dashboard-accent-soft, #f0f5ff);
+}
+
+.issues-refresh-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.issue-status-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 6px;
+  overflow-x: auto;
+  border: 1px solid var(--dashboard-border, #e2e8f0);
+  border-radius: 15px;
+  background: var(--dashboard-surface, #fff);
+  scrollbar-width: thin;
+}
+
+.issue-filter-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 0 auto;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--dashboard-muted, #64748b);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+
+.issue-filter-button:hover {
+  color: var(--dashboard-accent, #176b78);
+  background: var(--dashboard-accent-soft, #f0f5ff);
+}
+
+.issue-filter-button.active {
+  border-color: color-mix(in srgb, var(--dashboard-accent, #176b78) 22%, transparent);
+  color: var(--dashboard-accent, #176b78);
+  background: var(--dashboard-accent-soft, #e8f0fe);
+}
+
+.issues-results-panel {
+  overflow: hidden;
+  border: 1px solid var(--dashboard-border, #e2e8f0);
+  border-radius: 18px;
+  background: var(--dashboard-surface, #fff);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, .045);
+}
+
+.issues-results-toolbar {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--dashboard-border, #e2e8f0);
+}
+
+.issues-results-count {
+  margin: 0;
+  color: var(--dashboard-muted, #64748b);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.issues-page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--dashboard-muted, #64748b);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.issues-page-size select,
+.issue-status-control select {
+  min-height: 38px;
+  padding: 7px 30px 7px 10px;
+  border: 1px solid var(--dashboard-border, #d5e0e7);
+  border-radius: 9px;
+  color: var(--dashboard-text, #172b4d);
+  background-color: var(--dashboard-surface, #fff);
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-issue-list {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.admin-issue-card {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--dashboard-border, #e2e8f0);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--dashboard-surface, #fff) 96%, var(--dashboard-accent, #176b78));
+}
+
+.admin-issue-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-issue-title-group {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.issue-id {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border-radius: 7px;
+  color: var(--dashboard-accent, #176b78);
+  background: var(--dashboard-accent-soft, #e8f0fe);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.admin-issue-title-group h2 {
+  min-width: 0;
+  margin: 2px 0 0;
+  color: var(--dashboard-text, #172b4d);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.issue-status-control {
+  flex: 0 0 auto;
+}
+
+.issue-status-control select:focus-visible,
+.issues-page-size select:focus-visible,
+.issue-filter-button:focus-visible,
+.issues-refresh-button:focus-visible,
+.issues-retry-button:focus-visible,
+.issues-pagination button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--dashboard-accent, #176b78) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.issue-status-control select:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.admin-issue-description {
+  margin: 12px 0;
+  color: var(--dashboard-text, #334155);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.admin-issue-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0 13px;
+}
+
+.issue-badge {
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: #475569;
+  background: #e9eef4;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.issue-badge.issue-type { color: #334155; background: #e2e8f0; }
+.issue-badge.severity-low { color: #075985; background: #e0f2fe; }
+.issue-badge.severity-medium { color: #854d0e; background: #fef3c7; }
+.issue-badge.severity-high { color: #9a3412; background: #ffedd5; }
+.issue-badge.severity-critical { color: #991b1b; background: #fee2e2; }
+.issue-badge.status-open { color: #9f1239; background: #ffe4e6; }
+.issue-badge.status-in-progress { color: #854d0e; background: #fef3c7; }
+.issue-badge.status-resolved { color: #166534; background: #dcfce7; }
+.issue-badge.status-closed { color: #475569; background: #e2e8f0; }
+
+.admin-issue-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 9px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dashboard-border, #e2e8f0);
+}
+
+.issue-meta-item {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--dashboard-muted, #64748b);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.issue-meta-item i {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--dashboard-accent, #176b78);
+}
+
+.issue-page-link {
+  color: var(--dashboard-accent, #176b78);
+  text-decoration: none;
+}
+
+.issue-page-link:hover {
+  text-decoration: underline;
+}
+
+.issue-screenshot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+  color: var(--dashboard-accent, #176b78);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.issue-screenshot-link img {
+  width: 52px;
+  height: 42px;
+  object-fit: cover;
+  border: 1px solid var(--dashboard-border, #d5e0e7);
+  border-radius: 7px;
+}
+
+.issue-technical-details {
+  margin-top: 14px;
+  border-top: 1px solid var(--dashboard-border, #e2e8f0);
+  color: var(--dashboard-text, #172b4d);
+}
+
+.issue-technical-details summary {
+  padding: 12px 0 0;
+  color: var(--dashboard-accent, #176b78);
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.technical-detail {
+  margin-top: 12px;
+}
+
+.technical-detail h3 {
+  margin: 0 0 6px;
+  color: var(--dashboard-muted, #64748b);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.technical-detail pre,
+.technical-detail p {
+  max-height: 240px;
+  margin: 0;
+  padding: 11px;
+  overflow: auto;
+  border: 1px solid var(--dashboard-border, #e2e8f0);
+  border-radius: 9px;
+  color: var(--dashboard-text, #334155);
+  background: color-mix(in srgb, var(--dashboard-surface, #fff) 92%, #64748b);
+  font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.issues-state {
+  display: grid;
+  min-height: 220px;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px;
+  color: var(--dashboard-muted, #64748b);
+  text-align: center;
+}
+
+.issues-state p,
+.issues-state h2 {
+  margin: 0;
+}
+
+.issues-state h2 {
+  color: var(--dashboard-text, #172b4d);
+  font-size: 18px;
+}
+
+.issues-state > i {
+  color: var(--dashboard-accent, #176b78);
+  font-size: 34px;
+}
+
+.issues-error-state > i {
+  color: #dc3545;
+}
+
+.issues-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--dashboard-border, #d5e0e7);
+  border-top-color: var(--dashboard-accent, #176b78);
+  border-radius: 50%;
+  animation: issues-spin .8s linear infinite;
+}
+
+@keyframes issues-spin {
+  to { transform: rotate(360deg); }
+}
+
+.issues-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 18px;
+  border-top: 1px solid var(--dashboard-border, #e2e8f0);
+  color: var(--dashboard-muted, #64748b);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.issues-pagination-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.issues-pagination button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--dashboard-border, #d5e0e7);
+  border-radius: 9px;
+  color: var(--dashboard-text, #172b4d);
+  background: var(--dashboard-surface, #fff);
+  font: inherit;
+  cursor: pointer;
+}
+
+.issues-pagination button:hover:not(:disabled) {
+  border-color: var(--dashboard-accent, #176b78);
+  color: var(--dashboard-accent, #176b78);
+}
+
+.issues-pagination button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 680px) {
+  .admin-issues-page {
+    width: calc(100% - 22px);
+    margin: 14px auto 32px;
+  }
+
+  .issues-page-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+    padding: 19px;
+    border-radius: 16px;
+  }
+
+  .issues-refresh-button {
+    width: 100%;
+  }
+
+  .issue-status-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: -1px;
+    overflow: visible;
+    border-radius: 12px;
+  }
+
+  .issue-filter-button {
+    min-width: 0;
+    min-height: 40px;
+    padding-inline: 11px;
+    white-space: normal;
+  }
+
+  .issues-results-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .issues-page-size {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .issues-page-size select {
+    min-width: 82px;
+  }
+
+  .admin-issue-list {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .admin-issue-card {
+    padding: 13px;
+    border-radius: 13px;
+  }
+
+  .admin-issue-card-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .issue-status-control,
+  .issue-status-control select {
+    width: 100%;
+  }
+
+  .admin-issue-title-group h2 {
+    font-size: 15px;
+  }
+
+  .issues-pagination {
+    align-items: stretch;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .issues-pagination-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

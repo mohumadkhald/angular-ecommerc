@@ -1,67 +1,115 @@
-<button class="close-button text-bg-danger p-1 text-white" [@buttonAnim]="isClosing ? 'leave' : 'enter'"
-  (click)="close('')" aria-label="Close">
-  X
-</button>
+<div class="cart-dialog-shell" [class.is-closing]="isClosing" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <button type="button" class="close-button" (click)="close('')"
+    [attr.aria-label]="languageService.t('addToCartModal.close')">
+    <span class="close-button-label">X</span>
+  </button>
 
-  <mat-divider></mat-divider>
+  <section class="cart-dialog" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <header class="dialog-header">
+    <div class="header-mark" aria-hidden="true">
+      <mat-icon>shopping_bag</mat-icon>
+    </div>
+    <div class="dialog-heading">
+      <p>{{ languageService.t('addToCartModal.selection') }}</p>
+      <h2>{{ languageService.t('addToCartModal.chooseOptions') }}</h2>
+    </div>
+  </header>
 
-  <!-- Body -->
-  <div class="dialog-body" [@fadeSlide] [@dialogOpen]="isClosing ? 'leave' : 'enter'">
-    <!-- Image -->
-    <div class="image-section" [@fadeSlide]>
-      <img [src]="product.imageUrls[0]" [alt]="product.productTitle" />
-      <button mat-fab color="primary" (click)="addToCart()" matTooltip="Add to Cart">
-        <mat-icon>shopping_cart</mat-icon>
-      </button>
+  <div class="dialog-body">
+    <div class="image-section">
+      <div class="image-decoration" aria-hidden="true"></div>
+      <span class="image-label"><mat-icon>auto_awesome</mat-icon> {{ languageService.t('addToCartModal.productPreview') }}</span>
+      <img [src]="product.imageUrls?.[0]" [alt]="product.productTitle" />
+      <div class="image-caption">
+        <span class="caption-dot"></span>
+        <span>{{ languageService.t('addToCartModal.everyday') }}</span>
+      </div>
     </div>
 
-    <!-- Info -->
-    <div class="info-section" [@fadeSlide]>
-      <h2>{{ product.productTitle }}</h2>
+    <div class="info-section">
+      <div class="product-intro">
+        <span class="section-eyebrow">{{ languageService.t('addToCartModal.productDetails') }}</span>
+        <h2 dir="auto">{{ product.productTitle }}</h2>
 
-      <!-- Price -->
-      <div class="price">
-        <span *ngIf="product.discountPercent > 0" class="original">{{ product.price | currency }}</span>
-        <span class="discount">{{ product.discountPrice | currency }}</span>
+        <div class="price-row">
+          <div class="price">
+            <span class="discount">
+              {{ (product.discountPercent > 0 ? (product.discountPrice || product.price) : product.price) | currency }}
+            </span>
+            <span *ngIf="product.discountPercent > 0" class="original">{{ product.price | currency }}</span>
+          </div>
+          <span *ngIf="product.discountPercent > 0" class="discount-badge">
+            {{ product.discountPercent }}% {{ languageService.t('addToCartModal.discountOff') }}
+          </span>
+        </div>
       </div>
-      <!-- Size -->
-      <mat-form-field appearance="outline" class="full-width compact-field" [@fadeSlide]>
-        <mat-label>Size</mat-label>
-        <mat-select [(ngModel)]="selectedSize" (selectionChange)="onSizeChange($event.value)">
-          <mat-option *ngFor="let size of availableSizes" [value]="size">
-            {{ size | titlecase }}
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-error *ngIf="submitted && !selectedSize">Size is required</mat-error>
 
-      <!-- Color -->
-      <mat-form-field appearance="outline" class="full-width compact-field" [@fadeSlide]>
-        <mat-label>Color</mat-label>
-        <mat-select [(ngModel)]="selectedColor" [disabled]="!selectedSize || !availableColors.length"
-          (selectionChange)="onColorChange()">
-          <mat-option *ngFor="let color of availableColors" [value]="color">
-            {{ color | titlecase }}
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-error *ngIf="submitted && !selectedColor">Color is required</mat-error>
+      <div class="options-card">
+        <div class="options-heading" *ngIf="!isSimpleProduct">
+          <div>
+            <span class="section-eyebrow">{{ languageService.t('addToCartModal.personalize') }}</span>
+            <h3>{{ languageService.t('addToCartModal.selectOptions') }}</h3>
+          </div>
+          <span class="required-badge">{{ languageService.t('addToCartModal.required') }}</span>
+        </div>
 
-      <!-- Quantity -->
-      <mat-form-field appearance="outline" class="full-width compact-field" [@fadeSlide]>
-        <mat-label>Quantity</mat-label>
-        <input matInput type="number" [(ngModel)]="quantity" min="1" [max]="maxQuantity" />
-      </mat-form-field>
-      <mat-error *ngIf="submitted && quantity < 1">Quantity is required</mat-error>
-      <mat-error *ngIf="selectedColor && selectedSize && quantity > maxQuantity">
-        Only {{ maxQuantity }} items available
-      </mat-error>
+        <div class="option-grid" *ngIf="!isSimpleProduct">
+          <div class="select-field">
+            <label class="select-label" for="cart-size">{{ languageService.t('addToCartModal.size') }}</label>
+            <div class="select-control">
+              <select id="cart-size" class="native-select" [(ngModel)]="selectedSize"
+                (ngModelChange)="onSizeChange($event)" [attr.aria-invalid]="submitted && !selectedSize">
+                <option value="" disabled>{{ languageService.t('addToCartModal.selectSize') }}</option>
+                <option *ngFor="let size of availableSizes" [value]="size">
+                  {{ optionLabel(size, 'size') }}
+                </option>
+              </select>
+              <mat-icon aria-hidden="true">expand_more</mat-icon>
+            </div>
+            <span class="select-error" *ngIf="submitted && !selectedSize">{{ languageService.t('addToCartModal.sizeRequired') }}</span>
+          </div>
 
-      <!-- Mobile Cart Button -->
-      <div class="cart-btn-mobile" [@fadeSlide]>
-        <button mat-fab color="primary" (click)="addToCart()" matTooltip="Add to Cart">
-          <mat-icon>shopping_cart</mat-icon>
-        </button>
+          <div class="select-field">
+            <label class="select-label" for="cart-color">{{ languageService.t('addToCartModal.color') }}</label>
+            <div class="select-control">
+              <select id="cart-color" class="native-select" [(ngModel)]="selectedColor"
+                (ngModelChange)="onColorChange()" [disabled]="!selectedSize || !availableColors.length"
+                [attr.aria-invalid]="submitted && !selectedColor">
+                <option value="" disabled>{{ languageService.t('addToCartModal.selectColor') }}</option>
+                <option *ngFor="let color of availableColors" [value]="color">
+                  {{ optionLabel(color, 'color') }}
+                </option>
+              </select>
+              <mat-icon aria-hidden="true">expand_more</mat-icon>
+            </div>
+            <span class="select-error" *ngIf="submitted && !selectedColor">{{ languageService.t('addToCartModal.colorRequired') }}</span>
+          </div>
+        </div>
+
+        <div class="select-field quantity-field">
+          <label class="select-label" for="cart-quantity">{{ languageService.t('addToCartModal.quantity') }}</label>
+          <div class="quantity-action-row">
+            <div class="select-control">
+              <input id="cart-quantity" class="native-select quantity-input" type="number" [(ngModel)]="quantity"
+                min="1" [max]="maxQuantity" step="1" [disabled]="!maxQuantity"
+                [attr.aria-invalid]="submitted && (!quantity || quantity < 1 || quantity % 1 !== 0 || quantity > maxQuantity)" />
+            </div>
+            <button mat-flat-button type="button" class="add-to-cart-btn" (click)="addToCart()"
+              [attr.aria-label]="languageService.t('addToCartModal.addToCart')"
+              [attr.title]="languageService.t('addToCartModal.addToCart')">
+              <mat-icon aria-hidden="true">shopping_cart</mat-icon>
+              <span>{{ languageService.t('addToCartModal.addToCart') }}</span>
+            </button>
+          </div>
+          <span class="select-error" *ngIf="submitted && (!quantity || quantity < 1 || quantity % 1 !== 0)">{{ languageService.t('addToCartModal.validQuantity') }}</span>
+          <span class="select-error" *ngIf="selectedColor && selectedSize && quantity > maxQuantity">
+            {{ languageService.tWithParams('addToCartModal.stockAvailable', { count: maxQuantity.toString() }) }}
+          </span>
+        </div>
       </div>
+
+      <p class="cart-note"><mat-icon>lock</mat-icon> {{ languageService.t('addToCartModal.secureCheckout') }}</p>
     </div>
   </div>
+  </section>
+</div>

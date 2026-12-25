@@ -5,28 +5,23 @@ import {
   AbstractControl,
   FormBuilder,
   FormGroup,
-  FormsModule,
   ReactiveFormsModule,
   ValidatorFn,
   Validators
 } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
 import { ToastService } from '../../service/toast.service';
 import { ConfigService } from '../../service/config.service';
+import { LanguageService } from '../../service/language.service';
 
 
 @Component({
   selector: 'app-modal-content',
   standalone: true,
   imports: [
-    MatButtonModule,
     MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    CommonModule, FormsModule, ReactiveFormsModule
+    CommonModule,
+    ReactiveFormsModule,
   ],
   templateUrl: './modal-change-pwd.component.html',
   styleUrls: ['./modal-change-pwd.component.css']
@@ -35,10 +30,10 @@ import { ConfigService } from '../../service/config.service';
 export class ModalChangePwdComponent {
   changePwdForm: FormGroup;
   responseMessage: string = '';
-  successMessage: string = '';
 
   confirmPasswordBlurred: boolean = false;
   baseUrl: string;
+  saving = false;
 
   constructor(
     public dialogRef: MatDialogRef<ModalChangePwdComponent>,
@@ -46,7 +41,8 @@ export class ModalChangePwdComponent {
     private fb: FormBuilder,
     private http: HttpClient,
     public toastService: ToastService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    public languageService: LanguageService,
   ) {
     this.baseUrl = configService.getApiUri();
     this.dialogRef.disableClose = true;
@@ -69,6 +65,10 @@ export class ModalChangePwdComponent {
   }
 
   onOkClick(): void {
+    if (this.saving) {
+      return;
+    }
+
     if (this.changePwdForm.valid) {
       const formValue = this.changePwdForm.getRawValue();
       const url = `${this.baseUrl}/auth/reset?email=${encodeURIComponent(this.data.email)}`;
@@ -77,24 +77,26 @@ export class ModalChangePwdComponent {
         code: formValue.code
       };
 
-      this.http.post(url, body).subscribe(
-        (response: any) => {
-          this.toastService.add(response.message, 'success');
-          this.successMessage = response.message;
-          setTimeout(() => {
-            this.dialogRef.close();
-          }, 2000);
+      this.saving = true;
+      this.responseMessage = '';
+      this.http.post(url, body).subscribe({
+        next: (response: any) => {
+          this.saving = false;
+          this.toastService.add(response?.message || this.languageService.t('passwordModal.updated'), 'success');
+          this.dialogRef.close(true);
         },
-        error => {
-          if (error.error.errors) {
+        error: (error) => {
+          this.saving = false;
+          if (error.error?.errors) {
             this.responseMessage = Object.values(error.error.errors).join(', ');
           } else {
-            this.responseMessage = error.error.message;
+            this.responseMessage = error.error?.message || this.languageService.t('passwordModal.updateFailed');
           }
-        }
-      );
+        },
+      });
     } else {
-      this.responseMessage = 'Please Complete Form.';
+      this.changePwdForm.markAllAsTouched();
+      this.responseMessage = this.languageService.t('passwordModal.completeForm');
     }
   }
 
@@ -105,6 +107,4 @@ export class ModalChangePwdComponent {
   onConfirmPasswordFocus(): void {
     this.confirmPasswordBlurred = false;
   }
-
-
 }

@@ -22,21 +22,38 @@
 // }
 
 export interface Product {
-  allQuantity: any;
-  colorsAndSizes: any;
   productId: number;
   productTitle: string;
-  imageUrls: [5];
+  imageUrls: string[];
+  sku?: string | null;
   price: number;
   discountPercent: number;
-  color: string;
-  size: string;
+  discountPrice?: number;
+  allQuantity?: number;
+  featuredOnHome?: boolean;
+  email?: string;
+  inStock?: boolean;
+  colorsAndSizes?: any;
+  color?: string;
+  size?: string;
+  productVariation?: {
+    color: string;
+    size: string;
+    quantity: number;
+  }[];
   subCategory: {
     id: number;
     name: string;
     img: string | null;
     categoryId: number;
+    description?: string;
+    categoryName?: string;
   };
+  productVariations?: {
+    color: string;
+    size: string;
+    quantity: number;
+  }[];
 }
 
 export interface PaginatedResponse<T> {
@@ -47,4 +64,13 @@ export interface PaginatedResponse<T> {
     pageSize: number;
   };
   totalPages: number;
+}
+
+export interface ProductSearchResponse {
+  results: Product[];
+  totalResults: number;
+  totalPages: number;
+  currentPage: number;
+  pageSize: number;
+  query: string;
 }

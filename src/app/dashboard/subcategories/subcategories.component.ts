@@ -1,17 +1,12 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
-import { Router } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { CategoriesService } from '../../dashboard-service/categories.service';
-import { CategoryUpdateService } from '../../dashboard-service/category-update.service';
 import { AuthService } from '../../service/auth.service';
-import { CategoryService } from '../../service/category.service';
 import { ToastService } from '../../service/toast.service';
-import { AddCategoryComponent } from '../add-category/add-category.component';
-import { DashboardComponent } from '../dashboard.component';
+import { LanguageService } from '../../service/language.service';
 import { CommonModule } from '@angular/common';
 import { SubCategoriesService } from '../../dashboard-service/sub-categories.service';
 import { AddSubCategoryComponent } from '../add-sub-category/add-sub-category.component';
-import { MatProgressSpinner } from "@angular/material/progress-spinner";
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 
 @Component({
   selector: 'app-subcategories',
@@ -22,49 +17,49 @@ import { MatProgressSpinner } from "@angular/material/progress-spinner";
 })
 export class SubcategoriesComponent {
   subCategories: any[] = [];
-  token: any;
-  subCategoryCounts: { [key: string]: number } = {};
-   /* -------- Pagination -------- */
   currentPage = 1;
-  pageSize = 1; // rows per page
-  totalPages = 0;
-  loading: boolean = true;
+  readonly pageSize = 8;
+  loading = true;
+  hasError = false;
+  searchTerm = '';
   constructor(
-    private router: Router,
     private subCategoryService: SubCategoriesService,
     private authService: AuthService,
     private modalService: NgbModal,
     public toastService: ToastService,
-    private dashboardComponent: DashboardComponent,
-    private catService: CategoryService
+    public languageService: LanguageService
   ) {}
 
   ngOnInit(): void {
-    this.token = this.authService.getToken();
     this.getAllCategories();
   }
 
   getAllCategories(): void {
-    this.subCategoryService.getAllSubCategories().subscribe(data => {
-      this.subCategories = data;
-      this.totalPages = Math.ceil(this.subCategories.length / this.pageSize);
-      this.currentPage = 1;
-      this.loading = false;
+    this.loading = this.subCategories.length === 0;
+    this.hasError = false;
+    this.subCategoryService.getAllSubCategories().subscribe({
+      next: (data) => {
+        this.subCategories = data || [];
+        this.currentPage = Math.min(this.currentPage, Math.max(1, this.totalPages));
+        this.loading = false;
+      },
+      error: () => {
+        this.hasError = true;
+        this.loading = false;
+      },
     });
   }
 
-
-  deleteCategory(catId: number): void {
-    if (confirm('Are you sure you want to delete this SubCategory?')) {
-      this.subCategoryService.deleteSubCategory(catId).subscribe(
-        (data) => {
-          this.subCategories = this.subCategories.filter(
-            (category) => category.id !== catId
-          );
-          // this.dashboardComponent.fetchCategoryCount();
+  deleteSubCategory(subCategoryId: number): void {
+    if (confirm(this.languageService.t('catalogAdmin.confirmDeleteSubCategory'))) {
+      this.subCategoryService.deleteSubCategory(subCategoryId).subscribe({
+        next: () => {
+          this.subCategories = this.subCategories.filter((category) => category.id !== subCategoryId);
+          this.currentPage = Math.min(this.currentPage, Math.max(1, this.totalPages));
+          this.toastService.add(this.languageService.t('catalogAdmin.subCategoryDeleted'), 'success');
         },
-        (error) => {}
-      );
+        error: () => this.toastService.add(this.languageService.t('catalogAdmin.actionFailed'), 'error'),
+      });
     }
   }
 
@@ -72,81 +67,91 @@ export class SubcategoriesComponent {
     const modalRef = this.modalService.open(AddSubCategoryComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'catalog-form-modal',
     });
 
     modalRef.componentInstance.categoryAdded.subscribe(() => {
-      this.getAllCategories(); // Refresh the categories list
-      // this.dashboardComponent.fetchCategoryCount(); // Update the category count
-      this.toastService.add('Category Added successfully', 'success');
+      this.getAllCategories();
+      this.toastService.add(this.languageService.t('catalogAdmin.subCategoryAdded'), 'success');
     });
 
-    modalRef.result.then(
-      (result) => {},
-      (reason) => {}
-    );
+    modalRef.result.catch(() => undefined);
   }
   update(category: any) {
     const modalRef = this.modalService.open(AddSubCategoryComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'catalog-form-modal',
     });
     modalRef.componentInstance.subCat = category;
-    modalRef.result;
-
     modalRef.componentInstance.categoryAdded.subscribe(() => {
-      this.getAllCategories(); // Refresh the categories list
-      // this.dashboardComponent.fetchCategoryCount(); // Update the category count
-      this.toastService.add('Category Updated successfully', 'success');
+      this.getAllCategories();
+      this.toastService.add(this.languageService.t('catalogAdmin.subCategoryUpdated'), 'success');
     });
 
-    modalRef.result.then(
-      (result) => {},
-      (reason) => {}
-    );
+    modalRef.result.catch(() => undefined);
   }
 
-    showChangeImageButton = false;
-    currentCat = '';
-  
-    @ViewChild('fileInput')
-    fileInput!: ElementRef;
-    triggerFileInput(c: any) {
-      this.fileInput.nativeElement.click();
-      this.currentCat = c;
+  currentCat: any;
+
+  @ViewChild('fileInput')
+  fileInput!: ElementRef;
+
+  triggerFileInput(category: any): void {
+    this.currentCat = category;
+    this.fileInput.nativeElement.click();
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
+      this.uploadImage(file, this.currentCat);
     }
-  
-    onFileSelected(event: Event) {
-      const input = event.target as HTMLInputElement;
-      if (input.files && input.files.length > 0) {
-        const file = input.files[0];
-  
-        this.uploadImage(file, this.currentCat);
-      }
-    }
-    uploadImage(file: File, category: any) {
-      this.subCategoryService
-        .changePhoto(category.name, file, category.img)
-        .subscribe(
-          (response) => {
-            this.toastService.add(
-              'Category Image Updated Successfully',
-              'success'
-            );
-            this.subCategoryService.getAllSubCategories().subscribe((updated) => {
-              this.subCategories = updated;
-            }); // Refresh category cache
-          },
-          (error) => {
-            this.toastService.add('Failed to update Category Image', 'error');
-          }
-        );
-    }
+  }
+
+  uploadImage(file: File, category: any): void {
+    this.subCategoryService.changePhoto(category.name, file, category.img).subscribe({
+      next: (response) => {
+        if (response === null) {
+          this.toastService.add(this.languageService.t('catalogAdmin.imageUpdateFailed'), 'error');
+          return;
+        }
+        this.toastService.add(this.languageService.t('catalogAdmin.imageUpdated'), 'success');
+        this.subCategoryService.getAllSubCategories().subscribe((updated) => {
+          this.subCategories = updated || [];
+        });
+      },
+      error: () => this.toastService.add(this.languageService.t('catalogAdmin.imageUpdateFailed'), 'error'),
+    });
+  }
   
 
-  /* -------- Pagination Helpers -------- */
+  get filteredSubCategories(): any[] {
+    const query = this.searchTerm.trim().toLocaleLowerCase();
+    return query
+      ? this.subCategories.filter((category) =>
+        `${category.name || ''} ${category.categoryName || ''}`.toLocaleLowerCase().includes(query))
+      : this.subCategories;
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.filteredSubCategories.length / this.pageSize);
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from({ length: this.totalPages }, (_, index) => index + 1);
+  }
+
   get paginatedSubCategories(): any[] {
     const start = (this.currentPage - 1) * this.pageSize;
-    return this.subCategories.slice(start, start + this.pageSize);
+    return this.filteredSubCategories.slice(start, start + this.pageSize);
+  }
+
+  onSearch(value: string): void {
+    this.searchTerm = value;
+    this.currentPage = 1;
   }
 
   changePage(page: number): void {

@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, OnInit } from '@angular/core';
-import { BehaviorSubject, finalize, map, Observable, of, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, finalize, map, Observable, of, switchMap, tap, catchError, Subject } from 'rxjs';
 import { CartItem } from '../interface/cat';
 import { AuthService } from './auth.service';
 import { ConfigService } from './config.service';
@@ -24,6 +24,10 @@ export class CartServerService {
     0,
   );
   public count$: Observable<number> = this.countSubject.asObservable();
+
+  // Event emitted after cart changes (add, delete, clear)
+  private cartChangedSubject = new Subject<void>();
+  public cartChanged$ = this.cartChangedSubject.asObservable();
 
   setCount(count: number): void {
     this.countSubject.next(count);
@@ -62,13 +66,13 @@ export class CartServerService {
     );
   }
 
-  addToCart(product: any): void {
-    this.http.post<void>(`${this.apiUrl}/cart`, product).subscribe(
-      () => {
+  addToCart(product: any): Observable<number> {
+    return this.http.post<void>(`${this.apiUrl}/cart`, product).pipe(
+      tap(() => {
         // Find if the product already exists in cart
         const existingItem = this.cartItems.find(
           (item) =>
-            item.productId === product.productId &&
+            item.ProductId === product.productId &&
             item.size === product.size &&
             item.color === product.color,
         );
@@ -80,18 +84,27 @@ export class CartServerService {
         } else {
           // Not in cart → add new item with quantity 1
           this.cartItems.push({ ...product, quantity: 1 });
-          this.countSubject.next(this.countSubject.value + 1);
         }
-      },
-      (error) => {
-        console.error('Error adding to cart', error);
-      },
+      }),
+      switchMap(() => {
+        // Fetch updated count from server after successful add
+        return this.fetchCount();
+      }),
+      tap(() => {
+        // Notify header that cart changed
+        this.cartChangedSubject.next();
+      }),
     );
   }
 
   deleteItem(itemId: number): Observable<void> {
     this.countSubject.next(this.countSubject.value - 1);
-    return this.http.delete<void>(`${this.apiUrl}/cart/${itemId}`);
+    return this.http.delete<void>(`${this.apiUrl}/cart/${itemId}`).pipe(
+      tap(() => {
+        this.fetchCount().subscribe();
+        this.cartChangedSubject.next();
+      })
+    );
   }
 
   increaseQuantity(itemId: number) {
@@ -139,6 +152,7 @@ export class CartServerService {
         // Clear the local cartItems array using splice
         this.countSubject.next(0);
         this.cartItems.splice(0, this.cartItems.length);
+        this.cartChangedSubject.next();
       },
       (error) => { },
     );

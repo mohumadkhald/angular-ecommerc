@@ -1,0 +1,112 @@
+<div class="notifications-container">
+  <div class="header-row">
+    <h2><i class="fa fa-bell"></i> {{ languageService.t('notifications.title') }}</h2>
+    <div class="header-actions">
+      <span class="unread-badge" *ngIf="unreadCount > 0">
+        <i class="fa fa-circle"></i> {{ unreadCount }} {{ languageService.t('notifications.unread') }}
+      </span>
+      <button class="btn-icon btn-icon-success" (click)="markAllAsRead()" *ngIf="unreadCount > 0" title="{{ languageService.t('notifications.markAllAsRead') }}">
+        <i class="fa fa-check-square"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="filters-row">
+    <div class="filter-group">
+      <label>{{ languageService.t('notifications.filter') }}:</label>
+      <select class="form-select" [(ngModel)]="filterType">
+        <option value="ALL">{{ languageService.t('notifications.all') }}</option>
+        <option value="UNREAD">{{ languageService.t('notifications.unread') }}</option>
+        <option value="READ">{{ languageService.t('notifications.read') }}</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>{{ languageService.t('notifications.pageSize') }}:</label>
+      <select class="form-select" [(ngModel)]="pageSize" (change)="pageSizeChange()">
+        <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <mat-spinner></mat-spinner>
+  </div>
+
+  <div *ngIf="!loading && filteredNotifications.length === 0" class="no-data">
+    <i class="fa fa-bell-slash-o"></i>
+    <p>{{ languageService.t('notifications.noNotifications') }}</p>
+  </div>
+
+  <div class="notifications-list" *ngIf="!loading && filteredNotifications.length > 0">
+    <div
+      class="notification-item"
+      *ngFor="let notif of filteredNotifications"
+      [class.unread]="!notif.isRead"
+    >
+      <div class="notif-icon" [style.background]="getNotificationColor(notif.type)">
+        <i [class]="'fa ' + getNotificationIcon(notif.type)"></i>
+      </div>
+      <div class="notif-content">
+        <div class="notif-title">
+          {{ notif.title }}
+          <span class="notif-type-badge" [style.background]="getNotificationColor(notif.type)">{{ notif.type }}</span>
+        </div>
+        <div class="notif-message">{{ notif.message }}</div>
+        <div class="notif-date">
+          <i class="fa fa-clock-o"></i> {{ notif.createdAt | date: 'short' }}
+        </div>
+      </div>
+      <div class="notif-actions">
+        <button
+          *ngIf="!notif.isRead"
+          class="btn-icon btn-icon-primary"
+          (click)="markAsRead(notif.id)"
+          title="{{ languageService.t('notifications.markAsRead') }}"
+        >
+          <i class="fa fa-envelope"></i>
+        </button>
+        <button
+          class="btn-icon btn-icon-danger"
+          (click)="deleteNotification(notif.id)"
+          title="{{ languageService.t('notifications.delete') }}"
+        >
+          <i class="fa fa-trash"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pagination-wrapper" *ngIf="totalPages > 1">
+    <div class="pagination-info">
+      {{ languageService.t('notifications.showing') }} {{ (currentPage + 1) * pageSize <= totalElements ? (currentPage + 1) * pageSize : totalElements }}
+      {{ languageService.t('notifications.of') }} {{ totalElements }}
+    </div>
+    <div class="pagination">
+      <button class="btn-page" [disabled]="currentPage === 0" (click)="pageChange(0)" title="First">
+        <i class="fa fa-angle-double-left"></i>
+      </button>
+      <button class="btn-page" [disabled]="currentPage === 0" (click)="pageChange(currentPage - 1)" title="Previous">
+        <i class="fa fa-angle-left"></i>
+      </button>
+
+      <ng-container *ngFor="let page of getPageNumbers()">
+        <span class="page-separator" *ngIf="page === -1">...</span>
+        <button
+          *ngIf="page !== -1"
+          class="btn-page"
+          [class.active]="page === currentPage"
+          (click)="pageChange(page)"
+        >
+          {{ page + 1 }}
+        </button>
+      </ng-container>
+
+      <button class="btn-page" [disabled]="currentPage >= totalPages - 1" (click)="pageChange(currentPage + 1)" title="Next">
+        <i class="fa fa-angle-right"></i>
+      </button>
+      <button class="btn-page" [disabled]="currentPage >= totalPages - 1" (click)="pageChange(totalPages - 1)" title="Last">
+        <i class="fa fa-angle-double-right"></i>
+      </button>
+    </div>
+  </div>
+</div>

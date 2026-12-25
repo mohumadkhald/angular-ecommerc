@@ -1,27 +1,19 @@
-import {Component, Inject, Renderer2} from '@angular/core';
-import {MatDialogRef, MAT_DIALOG_DATA, MatDialogModule, MatDialog} from "@angular/material/dialog";
+import { Component } from '@angular/core';
+import { MatDialog, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
-import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
-import { HttpClient } from "@angular/common/http";
-import {ModalChangePwdComponent} from "../modal-change-pwd/modal-change-pwd.component";
-import {MatProgressSpinner} from "@angular/material/progress-spinner";
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { ModalChangePwdComponent } from '../modal-change-pwd/modal-change-pwd.component';
 import { ConfigService } from '../../service/config.service';
+import { LanguageService } from '../../service/language.service';
 
 @Component({
   selector: 'app-modal-send-reset-password',
   standalone: true,
   imports: [
     CommonModule,
-    MatButtonModule,
     MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    FormsModule,
     ReactiveFormsModule,
-    MatProgressSpinner
   ],
   templateUrl: './modal-send-reset-password.component.html',
   styleUrls: ['./modal-send-reset-password.component.css']
@@ -32,18 +24,16 @@ export class ModalSendResetPasswordComponent {
   loading: boolean = false;
   submitted: boolean = false;
 
-  // Regular expression pattern for email validation
-  emailPattern: string = '^[\\w-.]+@([\\w-]+\\.)+[\\w-]{2,4}$';
+  emailPattern = '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$';
   baseUrl: string;
 
   constructor(
     public dialogRef: MatDialogRef<ModalSendResetPasswordComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any,
     private fb: FormBuilder,
     private http: HttpClient,
     private dialog: MatDialog,
-    private renderer: Renderer2,
-    private configService: ConfigService
+    private configService: ConfigService,
+    public languageService: LanguageService,
   ) {
     this.baseUrl = configService.getApiUri();
     this.dialogRef.disableClose = true;
@@ -59,42 +49,38 @@ export class ModalSendResetPasswordComponent {
   onOkClick(): void {
     this.submitted = true;
 
-    if (this.emailForm.valid) {
-      this.loading = true;
-      const email = this.emailForm.get('email')?.value;
-      const url = `${this.baseUrl}/auth/send-reset?email=${encodeURIComponent(email)}`;
-      this.http.post(url, {})
-        .subscribe((response: any) => {
-          console.log('Reset password sent successfully:', response);
-          this.responseMessage = response.message;
-          this.loading = false;
-          this.dialogRef.close();
-          this.openChangePwdModal(email);
-        }, error => {
-          this.loading = false;
-          if (error && error.error && error.error.message) {
-            this.responseMessage = error.error.message;
-          } else {
-            this.responseMessage = 'An error occurred while sending the reset email.';
-          }
-        });
+    if (this.loading) {
+      return;
     }
+
+    if (this.emailForm.invalid) {
+      this.emailForm.markAllAsTouched();
+      return;
+    }
+
+    this.loading = true;
+    const email = this.emailForm.get('email')?.value;
+    const url = `${this.baseUrl}/auth/send-reset?email=${encodeURIComponent(email)}`;
+    this.responseMessage = '';
+    this.http.post(url, {}).subscribe({
+      next: () => {
+        this.loading = false;
+        this.dialogRef.afterClosed().subscribe(() => this.openChangePwdModal(email));
+        this.dialogRef.close();
+      },
+      error: (error) => {
+        this.loading = false;
+        this.responseMessage = error.error?.message || this.languageService.t('passwordModal.sendFailed');
+      },
+    });
   }
 
   openChangePwdModal(email: string): void {
     const dialogRef = this.dialog.open(ModalChangePwdComponent, {
-      width: '400px',
+      width: '500px',
+      maxWidth: 'calc(100vw - 24px)',
       data: { email: email, name: 'Change Password' },
-      panelClass: 'custom-dialog-container'
-    });
-
-    dialogRef.afterOpened().subscribe(() => {
-      const dialogContainer = document.querySelector('.cdk-overlay-pane') as HTMLElement;
-      dialogContainer.style.display = 'none';
-      this.renderer.setStyle(dialogContainer, 'position', 'relative');
-      this.renderer.setStyle(dialogContainer, 'top', '20px');
-      this.renderer.setStyle(dialogContainer, 'z-index', '100');
-      dialogContainer.style.display = 'block';
+      panelClass: 'password-dialog-panel',
     });
   }
 }

@@ -1,65 +1,87 @@
-<div *ngIf="user && user !== null" class="container h-100">
-  <div class="row h-100">
-    <div class="col-lg-4">
-      <div class="card">
-        <div class="rounded-top text-white d-flex flex-row" style="background-color: #000; height:200px;">
-          <div class="ms-4 mt-5 d-flex flex-column" style="width: 150px;">
-            <img *ngIf="user.imageUrl" [src]="user.imageUrl" alt="Generic placeholder image"
-              class="img-fluid img-thumbnail mt-4 mb-2" style="width: 150px; z-index: 1; max-height: 140px;">
-            <img *ngIf="!user.imageUrl" src="../../assets/no-user.jpg" alt="Generic placeholder image"
-              class="img-fluid img-thumbnail mt-4 mb-2" style="width: 150px; z-index: 1; max-height: 140px;">
-            <button type="button" class="btn btn-outline-dark" (click)="open(user)" style="z-index: 1;">
-              Edit profile
-            </button>
-          </div>
-          <div class="ms-3" style="margin-top: 130px;">
-            <h5>{{ user.firstName }} {{ user.lastName }}</h5>
-            <p>New York</p>
-          </div>
-        </div>
-        <div class="p-4 text-black" style="background-color: #f8f9fa;">
-        </div>
-        <div class="card-body p-4 text-black">
-          <div class="mb-5">
-            <p class="lead fw-normal mb-1">About</p>
-            <div class="p-4" style="background-color: #f8f9fa;">
-              <p class="font-italic mb-1">Web Developer</p>
-              <p class="font-italic mb-1">Lives in New York</p>
-              <p class="font-italic mb-0">{{ user.role }}</p>
-            </div>
-          </div>
+<main *ngIf="user as account" class="account-page account-page-user" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <header class="account-heading">
+    <div>
+      <p class="account-eyebrow">{{ languageService.t('profile.myAccount') }}</p>
+      <h1>{{ languageService.t('profile.title') }}</h1>
+      <p>{{ languageService.t('profile.subtitle') }}</p>
+    </div>
+  </header>
+
+  <section class="account-hero">
+    <div class="account-avatar account-avatar-editable">
+      <img [src]="account.imageUrl || '/assets/no-user.jpg'" [alt]="languageService.t('profile.avatarAlt')">
+      <button type="button" class="account-avatar-change" (click)="triggerFileInput()"
+        [disabled]="uploadingPhoto" [attr.aria-label]="languageService.t('profile.changePhoto')">
+        <i class="fa" [class.fa-camera]="!uploadingPhoto" [class.fa-spinner]="uploadingPhoto"
+          [class.fa-spin]="uploadingPhoto" aria-hidden="true"></i>
+      </button>
+      <input type="file" #fileInput accept="image/*" (change)="onFileSelected($event)" class="account-file-input">
+    </div>
+    <div class="account-identity">
+      <span class="account-role-badge">{{ languageService.t('profile.roles.user') }}</span>
+      <h2>{{ account.firstName }} {{ account.lastName }}</h2>
+      <p>{{ account.email }}</p>
+    </div>
+    <div class="account-hero-actions">
+      <button type="button" class="account-action account-action-light" (click)="open(account)">
+        <i class="fa fa-pen" aria-hidden="true"></i>{{ languageService.t('profile.editProfile') }}
+      </button>
+    </div>
+  </section>
+
+  <div class="account-columns account-user-columns">
+    <section class="account-panel">
+      <div class="account-panel-heading">
+        <span class="account-heading-icon"><i class="fa fa-id-card" aria-hidden="true"></i></span>
+        <div>
+          <h3>{{ languageService.t('profile.personalInformation') }}</h3>
+          <p>{{ languageService.t('profile.detailsDescription') }}</p>
         </div>
       </div>
-    </div>
-    <div class="offset-lg-1 col-lg-7">
-      <div class="card">
-        <div class="card-body p-4 text-black">
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <p class="lead fw-normal mb-0">Recent Activities</p>
-            <p class="mb-0"><a href="#!" class="text-muted">Show all</a></p>
-          </div>
-          <div class="row g-2">
-            <div class="col-6 mb-2">
-              <img src="https://mdbcdn.b-cdn.net/img/Photos/Lightbox/Original/img%20(112).webp" alt="image 1"
-                class="w-100 rounded-3">
-            </div>
-            <div class="col-6 mb-2">
-              <img src="https://mdbcdn.b-cdn.net/img/Photos/Lightbox/Original/img%20(107).webp" alt="image 1"
-                class="w-100 rounded-3">
-            </div>
-          </div>
-          <div class="row g-2">
-            <div class="col-6">
-              <img src="https://mdbcdn.b-cdn.net/img/Photos/Lightbox/Original/img%20(108).webp" alt="image 1"
-                class="w-100 rounded-3">
-            </div>
-            <div class="col-6">
-              <img src="https://mdbcdn.b-cdn.net/img/Photos/Lightbox/Original/img%20(114).webp" alt="image 1"
-                class="w-100 rounded-3">
-            </div>
-          </div>
+      <dl class="account-details">
+        <div><dt>{{ languageService.t('profile.firstName') }}</dt><dd>{{ account.firstName || '—' }}</dd></div>
+        <div><dt>{{ languageService.t('profile.lastName') }}</dt><dd>{{ account.lastName || '—' }}</dd></div>
+        <div><dt>{{ languageService.t('profile.email') }}</dt><dd dir="ltr">{{ account.email || '—' }}</dd></div>
+        <div>
+          <dt>{{ languageService.t('profile.gender') }}</dt>
+          <dd>{{ account.gender ? languageService.t('profile.genderValues.' + account.gender.toLowerCase()) : languageService.t('profile.notProvided') }}</dd>
+        </div>
+        <div><dt>{{ languageService.t('profile.accountRole') }}</dt><dd>{{ languageService.t('profile.roles.user') }}</dd></div>
+        <div>
+          <dt>{{ languageService.t('profile.emailVerification') }}</dt>
+          <dd><span class="account-status" [class.is-verified]="account.emailVerified">
+            {{ languageService.t(account.emailVerified ? 'profile.verified' : 'profile.notVerified') }}
+          </span></dd>
+        </div>
+      </dl>
+      <div class="account-security-actions">
+        <button type="button" class="account-action account-action-secondary" *ngIf="account.needPassword" (click)="openSetFirstPwd()">
+          <i class="fa fa-lock" aria-hidden="true"></i>{{ languageService.t('profile.setPassword') }}
+        </button>
+        <button type="button" class="account-action account-action-secondary" *ngIf="!account.needPassword" (click)="openChangePwd()">
+          <i class="fa fa-key" aria-hidden="true"></i>{{ languageService.t('profile.changePassword') }}
+        </button>
+      </div>
+    </section>
+
+    <section class="account-panel account-shortcuts-panel">
+      <div class="account-panel-heading">
+        <span class="account-heading-icon"><i class="fa fa-compass" aria-hidden="true"></i></span>
+        <div>
+          <h3>{{ languageService.t('profile.shortcuts') }}</h3>
+          <p>{{ languageService.t('profile.shortcutsDescription') }}</p>
         </div>
       </div>
-    </div>
+      <button type="button" class="account-shortcut" (click)="openOrders()">
+        <span><i class="fa fa-box" aria-hidden="true"></i></span>
+        <strong>{{ languageService.t('profile.myOrders') }}</strong>
+        <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="account-shortcut" (click)="openWishlist()">
+        <span><i class="fa fa-heart" aria-hidden="true"></i></span>
+        <strong>{{ languageService.t('profile.wishlist') }}</strong>
+        <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      </button>
+    </section>
   </div>
-</div>
+</main>

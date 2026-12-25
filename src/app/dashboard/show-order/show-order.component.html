@@ -1,47 +1,141 @@
-<div class="modal-header">
-  <h4 class="modal-title">Order Details</h4>
-  <button class="btn btn-close bg-danger text-light" (click)="close()"></button>
-</div>
+<div class="order-detail-modal" [attr.data-mode]="themeService.mode"
+  [style.--theme-accent]="themeService.accentColor"
+  [style.--theme-accent-contrast]="themeService.accentContrast"
+  [style.--theme-gradient]="themeService.gradient">
+  <header class="order-detail-header">
+    <div class="order-detail-heading">
+      <span class="order-detail-mark" aria-hidden="true"><i class="fa fa-receipt"></i></span>
+      <div>
+        <p>{{ languageService.t('orderDetails.title') }}</p>
+        <h2>{{ languageService.t('orderDetails.orderNumber') }} #{{ order?.id || '—' }}</h2>
+      </div>
+    </div>
+    <button type="button" class="order-detail-close" (click)="close()"
+      [attr.aria-label]="languageService.t('orderDetails.close')">
+      <i class="fa fa-times" aria-hidden="true"></i>
+    </button>
+  </header>
 
-<div class="modal-body">
-  <!-- Order Summary -->
-  <div class="section">
-    <h5>Order Summary</h5>
-    <p><strong>Order ID:</strong> {{ order.id }}</p>
-    <p><strong>Status:</strong> {{ order.status }}</p>
-    <p><strong>Order Date:</strong> {{ order.orderDate | date:'medium' }}</p>
-    <p><strong>Delivery Date:</strong> {{ order.deliveryDate | date:'medium' }}</p>
-    <p><strong>Total Price:</strong> ${{ order.totalPrice }}</p>
-  </div>
-
-  <!-- Shipping Address -->
-  <div class="section">
-    <h5>Shipping Address</h5>
-    <p>{{ order.shippingAddress.street }}, {{ order.shippingAddress.city }}</p>
-    <p>{{ order.shippingAddress.state }}, {{ order.shippingAddress.country }}</p>
-    <p><strong>Postal Code:</strong> {{ order.shippingAddress.postalCode }}</p>
-  </div>
-
-  <!-- Payment Information -->
-  <div class="section">
-    <h5>Payment Information</h5>
-    <p><strong>Cardholder Name:</strong> {{ order.paymentInfo.cardHolderName }}</p>
-    <p><strong>Card Number:</strong> **** **** **** {{ order.paymentInfo.cardNumber.slice(-4) }}</p>
-    <p><strong>Expiration Date:</strong> {{ order.paymentInfo.expirationDate }}</p>
-  </div>
-
-  <!-- Order Items -->
-  <div class="section">
-    <h5>Order Items</h5>
-    <ul>
-      <li *ngFor="let item of order.orderItems">
-        <img [src]="item.img" alt="{{ item.productName }}" />
-        <div class="item-details">
-          <p><strong>{{ item.productName }}</strong></p>
-          <p>Price: ${{ item.price }} | Discount: {{ item.discount }}% | Quantity: {{ getItemTotal(item) }}</p>
-          <p><strong>Total:</strong> ${{ item.totalPrice }}</p>
+  <div class="order-detail-body">
+    <section class="order-detail-summary" [attr.aria-label]="languageService.t('orderDetails.summary')">
+      <div class="order-summary-card">
+        <i class="fa fa-flag order-summary-icon" aria-hidden="true"></i>
+        <div class="order-summary-info">
+          <span>{{ languageService.t('adminOrders.status') }}</span>
+          <strong class="order-detail-status" [ngClass]="'status-' + (order?.status || '').toLowerCase()">{{ statusLabel(order?.status) }}</strong>
         </div>
-      </li>
-    </ul>
+      </div>
+      <div class="order-summary-card">
+        <i class="fa fa-calendar order-summary-icon" aria-hidden="true"></i>
+        <div class="order-summary-info">
+          <span>{{ languageService.t('adminOrders.orderDate') }}</span>
+          <strong>{{ order?.orderDate ? (order.orderDate | date:'medium') : languageService.t('orderDetails.notAvailable') }}</strong>
+        </div>
+      </div>
+      <div class="order-summary-card">
+        <i class="fa fa-truck order-summary-icon" aria-hidden="true"></i>
+        <div class="order-summary-info">
+          <span>{{ languageService.t('adminOrders.deliveryDate') }}</span>
+          <strong>{{ order?.deliveryDate ? (order.deliveryDate | date:'medium') : languageService.t('orderDetails.notAvailable') }}</strong>
+        </div>
+      </div>
+      <div class="order-summary-card">
+        <i class="fa fa-credit-card order-summary-icon" aria-hidden="true"></i>
+        <div class="order-summary-info">
+          <span>{{ languageService.t('adminOrders.total') }}</span>
+          <strong class="order-detail-total">{{ order?.totalPrice | currency:'USD':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <div class="order-detail-pricing-layout">
+      <div class="order-detail-columns">
+        <section class="order-detail-section">
+          <h3><i class="fa fa-map-marker" aria-hidden="true"></i>{{ languageService.t('orderDetails.shippingAddress') }}</h3>
+          <ng-container *ngIf="order?.shippingAddress as address; else missingAddress">
+            <p>{{ address.street || languageService.t('orderDetails.notAvailable') }}</p>
+            <p>{{ address.city || '' }}<span *ngIf="address.city && address.state">, </span>{{ address.state || '' }}</p>
+            <p>{{ address.country || '' }}<span *ngIf="address.postalCode"> · {{ address.postalCode }}</span></p>
+          </ng-container>
+          <ng-template #missingAddress><p class="order-detail-muted">{{ languageService.t('orderDetails.notAvailable') }}</p></ng-template>
+        </section>
+
+        <section class="order-detail-section">
+          <h3><i class="fa fa-credit-card" aria-hidden="true"></i>{{ languageService.t('orderDetails.paymentInformation') }}</h3>
+          <ng-container *ngIf="order?.paymentInfo as payment; else missingPayment">
+            <p><span>{{ languageService.t('orderDetails.cardholder') }}</span> <strong>{{ payment.cardHolderName || languageService.t('orderDetails.notAvailable') }}</strong></p>
+            <p *ngIf="payment.cardNumber"><span>{{ languageService.t('orderDetails.cardEnding') }}</span> <strong>•••• {{ payment.cardNumber.slice(-4) }}</strong></p>
+          </ng-container>
+          <ng-template #missingPayment><p class="order-detail-muted">{{ languageService.t('orderDetails.notAvailable') }}</p></ng-template>
+        </section>
+      </div>
+
+      <section class="order-detail-section order-pricing-section">
+        <h3><i class="fa fa-calculator" aria-hidden="true"></i>{{ languageService.t('orderDetails.priceBreakdown') }}</h3>
+        <div class="order-pricing-list">
+          <div class="order-pricing-row">
+            <span>{{ languageService.t('orderDetails.subtotalBeforeDiscount') }}</span>
+            <strong>{{ (order?.subtotalBeforeDiscount ?? order?.totalPrice) | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="order-pricing-row discount">
+            <span>{{ languageService.t('orderDetails.generalDiscount') }}</span>
+            <strong>-{{ (order?.productDiscountAmount || 0) | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="order-pricing-row">
+            <span>{{ languageService.t('orderDetails.subtotalAfterProductDiscount') }}</span>
+            <strong>{{ (order?.subtotalAfterProductDiscount ?? order?.totalPrice) | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="order-pricing-row discount">
+            <span>
+              {{ languageService.t('orderDetails.couponDiscount') }}
+              <small *ngIf="order?.couponCode">{{ languageService.t('orderDetails.couponCode') }}: {{ order.couponCode }}</small>
+              <small *ngIf="!order?.couponCode && (order?.couponDiscountAmount || 0) > 0">{{ languageService.t('orderDetails.couponCodeUnavailable') }}</small>
+              <small *ngIf="!order?.couponCode && (order?.couponDiscountAmount || 0) <= 0">{{ languageService.t('orderDetails.noCouponApplied') }}</small>
+            </span>
+            <strong>-{{ (order?.couponDiscountAmount || 0) | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="order-pricing-row">
+            <span>{{ languageService.t('orderDetails.shippingCost') }}</span>
+            <strong>{{ (order?.shippingCost ?? 20) | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="order-pricing-row final-total">
+            <span>{{ languageService.t('orderDetails.finalTotal') }}</span>
+            <strong>{{ order?.totalPrice | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="order-detail-section order-items-section">
+      <div *ngIf="!orderItems.length" class="order-detail-muted order-items-empty">
+        {{ languageService.t('orderDetails.noItems') }}
+      </div>
+      <nav *ngIf="orderItems.length > 2" class="order-items-pagination"
+        [attr.aria-label]="languageService.t('orderDetails.itemNavigationLabel')">
+        <button type="button" (click)="showPreviousOrderItems()" [disabled]="!canShowPreviousOrderItems"
+          [attr.aria-label]="languageService.t('orderDetails.previousItems')">
+          <i class="fa" [ngClass]="languageService.isRTL ? 'fa-chevron-right' : 'fa-chevron-left'" aria-hidden="true"></i>
+        </button>
+        <button type="button" (click)="showNextOrderItems()" [disabled]="!canShowNextOrderItems"
+          [attr.aria-label]="languageService.t('orderDetails.nextItems')">
+          <i class="fa" [ngClass]="languageService.isRTL ? 'fa-chevron-left' : 'fa-chevron-right'" aria-hidden="true"></i>
+        </button>
+      </nav>
+      <div *ngIf="orderItems.length" class="order-items-grid">
+        <article class="order-item" *ngFor="let item of visibleOrderItems">
+          <img *ngIf="item.img" [src]="item.img" [alt]="item.productName || languageService.t('orderDetails.product')">
+          <span *ngIf="!item.img" class="order-item-placeholder"><i class="fa fa-image" aria-hidden="true"></i></span>
+          <div class="order-item-details">
+            <h4>{{ item.productName || languageService.t('orderDetails.product') }}</h4>
+            <p>{{ languageService.t('orderDetails.quantity') }}: {{ getItemTotal(item) }}</p>
+            <p>
+              {{ languageService.t('orderDetails.unitPrice') }} {{ item.price | currency:'USD':'symbol':'1.2-2' }}
+              <span *ngIf="item.discount"> · {{ languageService.t('orderDetails.discount') }} {{ item.discount }}%</span>
+            </p>
+          </div>
+          <strong class="order-item-total">{{ item.totalPrice | currency:'USD':'symbol':'1.2-2' }}</strong>
+        </article>
+      </div>
+    </section>
   </div>
 </div>

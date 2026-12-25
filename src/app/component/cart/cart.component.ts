@@ -1,6 +1,6 @@
 // cart.component.ts
 import { CommonModule, NgFor } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import {
   AbstractControl,
@@ -13,6 +13,7 @@ import {
 } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { defer, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import { CartItem } from '../../interface/cat';
@@ -20,11 +21,15 @@ import { AuthService } from '../../service/auth.service';
 import { CartServerService } from '../../service/cart-server.service';
 import { CartService } from '../../service/cart.service';
 import { ToastService } from '../../service/toast.service';
+import { CouponService } from '../../service/coupon.service';
+import { CouponValidation } from '../../interface/coupon';
 import { AddressModalComponent } from '../address-modal/address-modal.component';
 import { RemoveNotFoundItemStockModalComponent } from '../remove-not-found-item-stock-modal/remove-not-found-item-stock-modal.component';
 import { ConfigService } from '../../service/config.service';
 import { CapitalizePipe } from '../../pipe/capitalize.pipe';
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
+import { LanguageService } from '../../service/language.service';
+import { AddressService, SavedAddress } from '../../service/address.service';
 
 @Component({
   standalone: true,
@@ -34,7 +39,8 @@ import { MatProgressSpinner } from "@angular/material/progress-spinner";
     RouterLink,
     ReactiveFormsModule,
     CapitalizePipe,
-    MatProgressSpinner
+    MatProgressSpinner,
+    FormsModule
   ],
   selector: 'app-cart',
   templateUrl: './cart.component.html',
@@ -56,6 +62,17 @@ export class CartComponent implements OnInit, OnDestroy {
   count$!: Observable<number>;
   count: number = 0;
   loading: boolean = true;
+  couponCode: string = '';
+  couponValidation: CouponValidation | null = null;
+  couponError: string = '';
+  couponApplied: boolean = false;
+  private couponValidatedSubtotal: number | null = null;
+  savedAddresses: SavedAddress[] = [];
+  selectedSavedAddress: SavedAddress | null = null;
+  showAddressSelectionModal = false;
+  savedAddressesLoading = false;
+  savedAddressesLoadError = false;
+  deletingAddressId: number | null = null;
 
   constructor(
     private cartService: CartService,
@@ -68,6 +85,9 @@ export class CartComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private http: HttpClient,
     private configService: ConfigService,
+    private couponService: CouponService,
+    public languageService: LanguageService,
+    private addressService: AddressService,
   ) {
     this.apiUrl = configService.getApiUri();
   }
@@ -79,9 +99,9 @@ export class CartComponent implements OnInit, OnDestroy {
     this.addressForm = this.fb.group({
       street: ['', Validators.required],
       city: [null, Validators.required],
-      state: ['', Validators.required],
+      state: [''],
       postalCode: ['', Validators.required],
-      country: [null, Validators.required],
+      country: [''],
     });
 
     this.paymentForm = this.fb.group({
@@ -96,6 +116,8 @@ export class CartComponent implements OnInit, OnDestroy {
       expirationDate: ['', [Validators.required, expirationDateValidator()]], // Required field for expiration date
       cvv: ['', [Validators.required, Validators.pattern(/^\d{3}$/)]], // Required field for CVV, must be 3 digits
     });
+
+    this.loadSavedAddresses();
   }
 
   ngOnDestroy(): void {
@@ -146,7 +168,6 @@ export class CartComponent implements OnInit, OnDestroy {
 
   private loadCartItems(): void {
     this.cartServerService.getCart().subscribe((items) => {
-      this.cartServerService.count$.subscribe((count) => (this.count = count ?? 0));
       this.cartItems1 = items;
       this.updateTotalPrice(); // recalculates without extra requests
       this.loading = false;
@@ -161,6 +182,11 @@ export class CartComponent implements OnInit, OnDestroy {
     } else {
       this.totalprice = this.cartService.getTotalPrice();
       this.totalpriceDiscounted = this.cartService.getTotalDiscountedPrice();
+    }
+
+    if (this.couponApplied && this.couponValidatedSubtotal !== null
+      && Math.abs(this.totalpriceDiscounted - this.couponValidatedSubtotal) > 0.005) {
+      this.clearCouponState();
     }
   }
 
@@ -230,6 +256,95 @@ export class CartComponent implements OnInit, OnDestroy {
     return this.authService.isLoggedIn();
   }
 
+  loadSavedAddresses(): void {
+    if (!this.auth()) {
+      this.savedAddresses = [];
+      this.selectedSavedAddress = null;
+      return;
+    }
+
+    this.savedAddressesLoading = true;
+    this.savedAddressesLoadError = false;
+    this.addressService.getMyAddresses().subscribe({
+      next: (addresses) => {
+        this.savedAddresses = addresses ?? [];
+        this.savedAddressesLoading = false;
+
+        const userId = this.savedAddresses.find((address) => address.userId)?.userId;
+        const previouslySelected = userId
+          ? this.addressService.getSelectedAddress(userId)
+          : null;
+        this.selectedSavedAddress = this.savedAddresses.find(
+          (address) => address.addressId === previouslySelected?.addressId,
+        ) ?? this.savedAddresses[0] ?? null;
+
+        if (this.selectedSavedAddress) {
+          this.selectSavedAddress(this.selectedSavedAddress);
+        }
+      },
+      error: () => {
+        this.savedAddressesLoading = false;
+        this.savedAddressesLoadError = true;
+      },
+    });
+  }
+
+  selectSavedAddress(address: SavedAddress): void {
+    this.selectedSavedAddress = address;
+    this.addressForm.patchValue({
+      street: address.fullAddress,
+      city: address.city,
+      state: '',
+      postalCode: address.postalCode ?? '',
+      country: '',
+    });
+
+    if (address.userId) {
+      this.addressService.saveSelectedAddress(address.userId, address);
+    }
+  }
+
+  openAddressSelectionModal(): void {
+    this.showAddressSelectionModal = true;
+  }
+
+  closeAddressSelectionModal(): void {
+    this.showAddressSelectionModal = false;
+  }
+
+  chooseSavedAddress(address: SavedAddress): void {
+    this.selectSavedAddress(address);
+    this.closeAddressSelectionModal();
+  }
+
+  deleteSavedAddress(address: SavedAddress): void {
+    if (this.deletingAddressId !== null
+      || !window.confirm(this.languageService.t('header.deleteAddressConfirm'))) {
+      return;
+    }
+
+    this.deletingAddressId = address.addressId;
+    this.addressService.deleteAddress(address.addressId).subscribe({
+      next: () => {
+        this.savedAddresses = this.savedAddresses.filter((item) => item.addressId !== address.addressId);
+        if (this.selectedSavedAddress?.addressId === address.addressId) {
+          this.selectedSavedAddress = this.savedAddresses[0] ?? null;
+          if (this.selectedSavedAddress) {
+            this.selectSavedAddress(this.selectedSavedAddress);
+          } else {
+            this.addressService.clearSelectedAddress(address.userId);
+            this.addressForm.patchValue({ street: '', city: '', postalCode: '', state: '', country: '' });
+          }
+        }
+        this.deletingAddressId = null;
+      },
+      error: () => {
+        this.deletingAddressId = null;
+        this.toastService.add(this.languageService.t('header.deleteAddressFailed'), 'error');
+      },
+    });
+  }
+
   // removeToast(): void {
   //   this.toastService.remove();
   // }
@@ -269,12 +384,16 @@ export class CartComponent implements OnInit, OnDestroy {
   submitOrder() {
     if (this.paymentForm.valid && this.addressForm.valid) {
       const order = {
-        status: 'PENDING',
         paymentInfo: this.paymentForm.value,
         address: this.addressForm.value,
-        orderDate: new Date().toISOString(),
+        couponCode: this.couponApplied ? this.couponCode.trim() : null,
       };
-      this.http.post(`${this.apiUrl}/orders`, order).subscribe(
+      const token = this.authService.getToken();
+      const headers = new HttpHeaders({
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      });
+      this.http.post(`${this.apiUrl}/orders`, order, { headers }).subscribe(
 
         (response) => {
           // console.log('Order submitted successfully', response);
@@ -283,27 +402,34 @@ export class CartComponent implements OnInit, OnDestroy {
         },
         (error) => {
           console.log('Error submitting order', error);
-          this.handleOrderError(error.error.errors);
+          const errors = error?.error?.errors;
+          if (errors) {
+            this.handleOrderError(errors);
+            return;
+          }
+
+          const message = error?.error?.message || 'Unable to submit order';
+          if (this.couponApplied) {
+            this.couponApplied = false;
+            this.couponValidation = null;
+            this.couponValidatedSubtotal = null;
+            this.couponError = message;
+          }
+          this.toastService.add(message, 'error');
         },
       );
     }
   }
 
   private handleOrderError(errors: any) {
-    // console.log('Order Errors:', errors);
-    const productIssues = Object.keys(errors).map((key) => ({
-      title: key,
-      message: errors[key].message,
-      requestedQuantity: errors[key].requestedQuantity,
-      availableQuantity: errors[key].availableQuantity,
+    const productIssues = Object.entries(errors).map(([key, details]: [string, any]) => ({
+      ...details,
+      title: details.productTitle || key,
     }));
-    console.log('Product Issues:', productIssues);
 
     const cartItemsWithIssues = this.cartItems1.filter((item) =>
-      productIssues.some((issue) => issue.title === item.productTitle),
+      productIssues.some((issue) => this.cartItemMatchesStockIssue(item, issue)),
     );
-
-    console.log('Cart Items with Issues:', cartItemsWithIssues);
 
     this.openNotFoundStockModal(
       cartItemsWithIssues,
@@ -311,6 +437,17 @@ export class CartComponent implements OnInit, OnDestroy {
       this.paymentForm.value,
       this.addressForm.value,
     );
+  }
+
+  private cartItemMatchesStockIssue(item: any, issue: any): boolean {
+    if (issue.productId !== undefined && issue.productId !== null) {
+      const sameProduct = Number(item.ProductId ?? item.productId) === Number(issue.productId);
+      const sameSize = !issue.size || String(item.size).toLowerCase() === String(issue.size).toLowerCase();
+      const sameColor = !issue.color || String(item.color).toLowerCase() === String(issue.color).toLowerCase();
+      return sameProduct && sameSize && sameColor;
+    }
+
+    return item.productTitle === issue.title;
   }
 
   openNotFoundStockModal(
@@ -333,6 +470,7 @@ export class CartComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.cartItemsWithIssues = cartItemsWithIssues;
     modalRef.componentInstance.paymentInfo = paymentInfo;
     modalRef.componentInstance.address = address;
+    modalRef.componentInstance.couponCode = this.couponApplied ? this.couponCode.trim() : null;
     modalRef.componentInstance.numItems = this.cartItems1.length;
 
     modalRef.result.then(
@@ -408,6 +546,60 @@ export class CartComponent implements OnInit, OnDestroy {
   }
   closeCheckoutModal() {
     this.showCheckoutModal = false;
+  }
+
+  applyCoupon() {
+    const code = this.couponCode.trim();
+    if (!code) {
+      this.couponError = 'Please enter a coupon code';
+      return;
+    }
+
+    this.couponCode = code;
+    this.couponService.validateCoupon(code, this.totalpriceDiscounted).subscribe({
+      next: (validation) => {
+        if (validation.isValid) {
+          this.couponValidation = validation;
+          this.couponApplied = true;
+          this.couponValidatedSubtotal = this.totalpriceDiscounted;
+          this.couponError = '';
+          this.toastService.add('Coupon applied successfully!', 'success');
+        } else {
+          this.couponValidation = validation;
+          this.couponApplied = false;
+          this.couponValidatedSubtotal = null;
+          this.couponError = validation.message;
+          this.toastService.add(validation.message, 'error');
+        }
+      },
+      error: () => {
+        this.couponValidation = null;
+        this.couponApplied = false;
+        this.couponValidatedSubtotal = null;
+        this.couponError = 'Failed to validate coupon';
+        this.toastService.add('Failed to validate coupon', 'error');
+      },
+    });
+  }
+
+  removeCoupon() {
+    this.clearCouponState();
+    this.toastService.add('Coupon removed', 'success');
+  }
+
+  private clearCouponState(): void {
+    this.couponCode = '';
+    this.couponValidation = null;
+    this.couponApplied = false;
+    this.couponError = '';
+    this.couponValidatedSubtotal = null;
+  }
+
+  getFinalTotal(): number {
+    if (this.couponApplied && this.couponValidation) {
+      return this.couponValidation.finalTotal;
+    }
+    return this.totalpriceDiscounted;
   }
 
   onCardNumberInput(event: Event): void {

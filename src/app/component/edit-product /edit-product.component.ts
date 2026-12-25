@@ -11,6 +11,8 @@ import {
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { CategoryService } from '../../service/category.service';
 import { ProductService } from '../../service/product.service';
+import { LanguageService } from '../../service/language.service';
+import { ThemeService } from '../../service/theme.service';
 
 @Component({
   selector: 'app-add-product',
@@ -34,7 +36,9 @@ export class EditProductComponent implements OnInit {
     private formBuilder: FormBuilder,
     private productService: ProductService,
     private categoryService: CategoryService,
-    public activeModal: NgbActiveModal
+    public activeModal: NgbActiveModal,
+    public languageService: LanguageService,
+    public themeService: ThemeService,
   ) {}
 
   ngOnInit(): void {
@@ -46,7 +50,7 @@ export class EditProductComponent implements OnInit {
       ],
       discountPercent: [
         this.product?.discountPercent ?? 0,
-        [Validators.required, zeroOrMoreValidator()],
+        [Validators.required, zeroOrMoreValidator(), Validators.max(100)],
       ],
       subCategoryId: [
         this.product?.subCategory.id ?? 0,
@@ -170,6 +174,6 @@ function greaterThanZeroValidator(): any {
 function zeroOrMoreValidator(): any {
   return (control: AbstractControl): ValidationErrors | null => {
     const isValid = control.value >= 0;
-    return isValid ? null : { greaterOrEquelThanZero: true };
+    return isValid ? null : { zeroOrMore: true };
   };
 }

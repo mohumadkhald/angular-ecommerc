@@ -1,0 +1,27 @@
+<section class="address-map-panel">
+  <div class="address-map-toolbar">
+    <p>{{ languageService.t('header.mapHint') }}</p>
+    <button type="button" class="address-map-locate" (click)="useCurrentLocation()">
+      <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+      {{ languageService.t('header.useCurrentLocation') }}
+    </button>
+  </div>
+
+  <div #mapContainer class="address-map" role="application"
+    [attr.aria-label]="languageService.t('header.mapLabel')"></div>
+
+  <p *ngIf="selectedLocation" class="address-map-status" role="status">
+    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+    {{ languageService.t('header.mapLocationSelected') }}
+    ({{ selectedLocation.latitude | number:'1.4-6' }}, {{ selectedLocation.longitude | number:'1.4-6' }})
+  </p>
+  <p *ngIf="addressLookupLoading" class="address-map-status" role="status">
+    {{ languageService.t('header.addressLookupLoading') }}
+  </p>
+  <p *ngIf="addressLookupError" class="address-map-error" role="alert">
+    {{ languageService.t('header.addressLookupFailed') }}
+  </p>
+  <p *ngIf="locationError" class="address-map-error" role="alert">
+    {{ languageService.t('header.mapLocationUnavailable') }}
+  </p>
+</section>

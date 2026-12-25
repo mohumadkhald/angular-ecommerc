@@ -3,15 +3,11 @@ import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '../../service/auth.service';
 import { CartServerService } from '../../service/cart-server.service';
 import { CartService } from '../../service/cart.service';
-import { trigger, transition, style, animate } from '@angular/animations';
+import { LanguageService } from '../../service/language.service';
 
 @Component({
   selector: 'app-add-to-cart-modal',
@@ -22,59 +18,14 @@ import { trigger, transition, style, animate } from '@angular/animations';
     MatDialogModule,
     MatButtonModule,
     MatIconModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatInputModule,
-    MatDividerModule,
   ],
   templateUrl: './add-to-cart-modal.component.html',
   styleUrl: './add-to-cart-modal.component.css',
-  animations: [
-    trigger('dialogOpen', [
-      transition('enter => leave', [
-        animate(
-          '1000ms ease-in',
-          style({ opacity: 0, transform: 'scale(0.8)' })
-        ),
-      ]),
-      transition('void => enter', [
-        style({ opacity: 0, transform: 'scale(0.8)' }),
-        animate(
-          '1500ms ease-out',
-          style({ opacity: 1, transform: 'scale(1)' })
-        ),
-      ]),
-    ]),
-
-    trigger('fadeSlide', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'translateY(20px)' }),
-        animate(
-          '1500ms ease-out',
-          style({ opacity: 1, transform: 'translateY(0)' })
-        ),
-      ]),
-    ]),
-    trigger('buttonAnim', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'scale(0.5)' }),
-        animate(
-          '1000ms ease-out',
-          style({ opacity: 1, transform: 'scale(1)' })
-        ),
-      ]),
-      transition(':leave', [
-        animate(
-          '200ms ease-in',
-          style({ opacity: 0, transform: 'scale(0.5)' })
-        ),
-      ]),
-    ]),
-  ],
 })
 export class AddToCartModalComponent {
   @Input() product: any;
 
+  isClosing = false;
   selectedSize = '';
   selectedColor = '';
   quantity = 1;
@@ -90,14 +41,55 @@ export class AddToCartModalComponent {
     private dialogRef: MatDialogRef<AddToCartModalComponent>,
     private cartService: CartService,
     private authService: AuthService,
-    private cartServerService: CartServerService
+    private cartServerService: CartServerService,
+    public readonly languageService: LanguageService
   ) {}
 
+  optionLabel(value: string, type: 'size' | 'color'): string {
+    const normalized = String(value ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const translationKey = `addToCartModal.${type}Options.${normalized}`;
+
+    if (this.languageService.isRTL) {
+      const translated = this.languageService.t(translationKey);
+      if (translated !== translationKey) {
+        return translated;
+      }
+    }
+
+    return String(value ?? '')
+      .replace(/[_-]+/g, ' ')
+      .toLowerCase()
+      .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  }
+
+  private get productVariations(): any[] {
+    const variations = this.product?.productVariations ?? this.product?.productVariation;
+    return Array.isArray(variations) ? variations : [];
+  }
+
+  get isSimpleProduct(): boolean {
+    if (this.productVariations.length !== 1) {
+      return false;
+    }
+
+    const variation = this.productVariations[0];
+    return String(variation.color).toLowerCase() === 'no_color'
+      && String(variation.size).toLowerCase() === 'no_size';
+  }
+
   ngOnInit(): void {
+    if (this.isSimpleProduct) {
+      const variation = this.productVariations[0];
+      this.selectedColor = variation.color;
+      this.selectedSize = variation.size;
+      this.maxQuantity = Math.max(0, Number(variation.quantity) || 0);
+      return;
+    }
+
     this.availableSizes = [
       ...Array.from(
         new Set(
-          this.product.productVariations
+          this.productVariations
             .filter((v: any) => v.quantity > 0)
             .map((v: any) => v.size as string)
         )
@@ -109,7 +101,7 @@ export class AddToCartModalComponent {
     this.selectedSize = selectedSize;
 
     // Filter colors based on selected size and stock
-    this.availableColors = this.product.productVariations
+    this.availableColors = this.productVariations
       .filter(
         (v: { size: string; quantity: number }) =>
           v.size === selectedSize && v.quantity > 0
@@ -119,43 +111,41 @@ export class AddToCartModalComponent {
     // Reset color and quantity
     this.selectedColor = '';
     this.maxQuantity = 0;
+    this.quantity = 1;
   }
 
   onColorChange(): void {
-    const variation = this.product.productVariations.find(
+    const variation = this.productVariations.find(
       (v: { color: string; size: string }) =>
         v.color === this.selectedColor && v.size === this.selectedSize
     );
 
     this.maxQuantity = variation ? variation.quantity : 0;
+    this.quantity = this.maxQuantity > 0 ? Math.min(this.quantity, this.maxQuantity) : 1;
   }
 
   validateQuantity(): boolean {
-    return this.quantity <= this.maxQuantity;
+    return Number.isInteger(this.quantity) && this.quantity >= 1 && this.quantity <= this.maxQuantity;
   }
 
   auth(): boolean {
     return this.authService.isLoggedIn();
   }
 
-  isClosing = false;
-
   close(x: string) {
-    // Start animation
-    this.isClosing = true;
+    if (this.isClosing) {
+      return;
+    }
 
-    // Wait 1 second (animation duration) then close
-    setTimeout(() => {
-      this.dialogRef.close(x);
-    }, 1000); // match your leave animation duration
+    this.isClosing = true;
+    window.setTimeout(() => this.dialogRef.close(x), 280);
   }
 
   addToCart() {
     this.submitted = true;
 
     if (
-      !this.selectedSize ||
-      !this.selectedColor ||
+      (!this.isSimpleProduct && (!this.selectedSize || !this.selectedColor)) ||
       this.quantity <= 0 ||
       !this.validateQuantity()
     ) {
@@ -165,7 +155,7 @@ export class AddToCartModalComponent {
     const productToAdd = {
       productId: this.product.productId,
       title: this.product.productTitle,
-      imageUrl: this.product.imageUrls[0],
+      imageUrl: this.product.imageUrls?.[0],
       size: this.selectedSize,
       color: this.selectedColor,
       quantity: this.quantity,
@@ -176,12 +166,18 @@ export class AddToCartModalComponent {
 
     if (!this.auth()) {
       this.cartService.addToCart(productToAdd);
+      this.close('added');
     } else {
       console.log('Adding to cart server-side', this.product);
       console.log('Adding to server cart: ', productToAdd);
-      this.cartServerService.addToCart(productToAdd);
+      this.cartServerService.addToCart(productToAdd).subscribe({
+        next: () => {
+          this.close('added');
+        },
+        error: () => {
+          this.close('error');
+        },
+      });
     }
-
-    this.close('added');
   }
 }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, Renderer2, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { AuthService } from '../../service/auth.service';
@@ -12,6 +12,7 @@ import { UserService } from '../../service/user.service';
 import { SetFirstPasswordComponent } from '../set-first-password/set-first-password.component';
 import { MatDialog } from '@angular/material/dialog';
 import { ChangePwdComponent } from '../change-pwd/change-pwd.component';
+import { LanguageService } from '../../service/language.service';
 
 @Component({
   selector: 'app-profile-admin',
@@ -26,7 +27,6 @@ export class ProfileAdminComponent {
   visibleProducts: any[] = [];
   productsToShow = 4;
   hasMoreProducts = true;
-  showChangeImageButton = false;
 
   @ViewChild('fileInput')
   fileInput!: ElementRef;
@@ -38,8 +38,8 @@ export class ProfileAdminComponent {
     private modalService: NgbModal,
     public toastService: ToastService,
     private dialog: MatDialog,
-    private renderer: Renderer2,
-    private productService: ProductService
+    private productService: ProductService,
+    public languageService: LanguageService
   ) {}
 
   ngOnInit(): void {
@@ -65,6 +65,8 @@ export class ProfileAdminComponent {
     if (this.authService.isLoggedIn()) {
       this.productService.getProductsByCreatedBy().subscribe((products) => {
         this.products = products;
+        this.visibleProducts = [];
+        this.hasMoreProducts = true;
         this.loadMoreProducts();
       });
     }
@@ -89,6 +91,7 @@ export class ProfileAdminComponent {
       centered: true,
       backdrop: 'static', // Prevent closing when clicking outside
       keyboard: false, // Prevent closing with the Esc key
+      windowClass: 'product-add-modal-window',
     });
 
     modalRef.result.then(
@@ -138,6 +141,7 @@ export class ProfileAdminComponent {
     const modalRef = this.modalService.open(EditUserModalComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'edit-user-modal-window',
     });
     modalRef.componentInstance.user = user;
 
@@ -170,22 +174,9 @@ export class ProfileAdminComponent {
   openSetFirstPwd(): void {
     const dialogRef = this.dialog.open(SetFirstPasswordComponent, {
       width: '500px',
-      height: '400px',
+      maxWidth: 'calc(100vw - 24px)',
       data: { name: 'Set Password For Email Address' },
-      panelClass: 'custom-dialog-container',
-    });
-
-    dialogRef.afterOpened().subscribe(() => {
-      const dialogContainer = document.querySelector(
-        '.cdk-overlay-pane'
-      ) as HTMLElement;
-
-      // Hide dialog initially and apply custom styles
-      dialogContainer.style.display = 'none';
-      this.renderer.setStyle(dialogContainer, 'position', 'relative');
-      this.renderer.setStyle(dialogContainer, 'top', '0px');
-      this.renderer.setStyle(dialogContainer, 'z-index', '100');
-      dialogContainer.style.display = 'block'; // Show after styling
+      panelClass: 'password-dialog-panel',
     });
 
     dialogRef.afterClosed().subscribe((passwordSet: boolean) => {
@@ -200,22 +191,9 @@ export class ProfileAdminComponent {
   openChangePwd(): void {
     const dialogRef = this.dialog.open(ChangePwdComponent, {
       width: '500px',
-      height: '520px',
+      maxWidth: 'calc(100vw - 24px)',
       data: { name: 'Change Password' },
-      panelClass: 'custom-dialog-container',
-    });
-
-    dialogRef.afterOpened().subscribe(() => {
-      const dialogContainer = document.querySelector(
-        '.cdk-overlay-pane'
-      ) as HTMLElement;
-
-      // Hide dialog initially and apply custom styles
-      dialogContainer.style.display = 'none';
-      this.renderer.setStyle(dialogContainer, 'position', 'relative');
-      this.renderer.setStyle(dialogContainer, 'top', '0px');
-      this.renderer.setStyle(dialogContainer, 'z-index', '100');
-      dialogContainer.style.display = 'block'; // Show after styling
+      panelClass: 'password-dialog-panel',
     });
 
     dialogRef.afterClosed().subscribe(() => {

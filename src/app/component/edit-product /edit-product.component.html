@@ -1,98 +1,87 @@
-<div class="modal-header">
-  <h2 class="modal-title" style="margin-top: 10px;">Edit Product</h2>
-  <button class="btn btn-close bg-danger text-light" style="margin-right: 5px;" (click)="onClose()"></button>
-</div>
-<div class="modal-body">
-  <div class="row">
-    <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
-      <div class="row">
-        <!-- Product Title -->
-        <div class="col-md-6">
-          <label>Product Title:</label>
-          <input type="text" placeholder="Enter Product Title" formControlName="productTitle" />
-          <div class="error-message"
-            *ngIf="productForm.get('productTitle').invalid && (productForm.get('productTitle').dirty || productForm.get('productTitle').touched)">
-            <small class="text-danger" *ngIf="productForm.get('productTitle').errors.required">Product Title is
-              required.</small>
-          </div>
-        </div>
-        <!-- File Input for Image -->
-        <!-- <div class="col-md-6">
-          <label>Product Main Image:</label>
-          <input type="file" (change)="onFileSelected($event, 'image')" />
-          <div class="error-message" *ngIf="!selectedFile && fileTouched">
-            <small class="text-danger">Product image is required.</small>
-          </div>
-        </div> -->
+<section class="product-modal" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'"
+  [attr.data-mode]="themeService.mode"
+  [style.--theme-accent]="themeService.accentColor"
+  [style.--theme-accent-contrast]="themeService.accentContrast"
+  [style.--theme-gradient]="themeService.gradient">
+  <header class="modal-header product-modal-header">
+    <span class="product-modal-icon"><i class="fa fa-pen-to-square" aria-hidden="true"></i></span>
+    <div class="product-modal-heading">
+      <h2 class="modal-title">{{ languageService.t('productForm.editTitle') }}</h2>
+      <p>{{ languageService.t('productForm.subtitle') }}</p>
+    </div>
+    <button type="button" class="modal-close" (click)="onClose()"
+      [attr.aria-label]="languageService.t('productForm.cancel')">
+      <i class="fa fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
 
-      </div>
-      <div class="row">
-        <!-- Price -->
-        <div class="col-md-6">
-          <label>Price:</label>
-          <input type="number" placeholder="Enter Product Price" formControlName="price" />
-          <div class="error-message"
-            *ngIf="productForm.get('price').invalid && (productForm.get('price').dirty || productForm.get('price').touched)">
-            <small class="text-danger" *ngIf="productForm.get('price').errors.required">Price is required.</small>
-            <small class="text-danger" *ngIf="productForm.get('price').errors.greaterThanZero">Price Must more than 1
-              required.</small>
+  <div class="modal-body product-modal-body">
+    <form class="product-form" [formGroup]="productForm" (ngSubmit)="onSubmit()">
+      <div class="form-grid edit-form-grid">
+        <div class="form-field form-field-wide">
+          <label for="edit-product-title">{{ languageService.t('productForm.productTitle') }}</label>
+          <input id="edit-product-title" type="text" dir="auto"
+            [placeholder]="languageService.t('productForm.productTitlePlaceholder')" formControlName="productTitle">
+          <div class="error-message" *ngIf="productForm.get('productTitle').invalid && productForm.get('productTitle').touched">
+            <small>{{ languageService.t('productForm.required') }}</small>
           </div>
         </div>
 
-        <!-- Price -->
-        <div class="col-md-6">
-          <label>Discount Percent %:</label>
-          <input type="number" placeholder="Enter Discount Percent" formControlName="discountPercent" />
-          <div class="error-message"
-            *ngIf="productForm.get('discountPercent').invalid && (productForm.get('discountPercent').dirty || productForm.get('discountPercent').touched)">
-            <small class="text-danger" *ngIf="productForm.get('discountPercent').errors.required">Price is
-              required.</small>
-            <small class="text-danger" *ngIf="productForm.get('discountPercent').errors.greaterThanZero">Discount
-              Percent Must More or Equal 0
-              required.</small>
+        <div class="form-field">
+          <label for="edit-product-price">{{ languageService.t('productForm.price') }}</label>
+          <input id="edit-product-price" type="number" min="0.01" step="0.01" inputmode="decimal"
+            [placeholder]="languageService.t('productForm.pricePlaceholder')" formControlName="price">
+          <div class="error-message" *ngIf="productForm.get('price').invalid && productForm.get('price').touched">
+            <small *ngIf="productForm.get('price').errors.required">{{ languageService.t('productForm.required') }}</small>
+            <small *ngIf="productForm.get('price').errors.greaterThanZero">{{ languageService.t('productForm.pricePositive') }}</small>
           </div>
         </div>
-      </div>
 
-      <div class="row">
-        <!-- Category ID -->
-        <div class="col-md-6">
-          <label>Category:</label>
-          <select class="form-control" id="categoryId" formControlName="categoryId" (change)="onCategoryChange($event)">
-            <option value="0" selected>Select Category</option>
-            <option *ngFor="let category of categories" [value]="category.categoryId">
-              {{ category.categoryTitle }}
-            </option>
+        <div class="form-field">
+          <label for="edit-discount-percent">{{ languageService.t('productForm.discountPercent') }}</label>
+          <div class="input-with-suffix">
+            <input id="edit-discount-percent" type="number" min="0" max="100" step="1" inputmode="numeric"
+              [placeholder]="languageService.t('productForm.discountPlaceholder')" formControlName="discountPercent">
+            <span>%</span>
+          </div>
+          <div class="error-message" *ngIf="productForm.get('discountPercent').invalid && productForm.get('discountPercent').touched">
+            <small *ngIf="productForm.get('discountPercent').errors.required">{{ languageService.t('productForm.required') }}</small>
+            <small *ngIf="productForm.get('discountPercent').errors.zeroOrMore || productForm.get('discountPercent').errors.max">
+              {{ languageService.t('productForm.discountRange') }}
+            </small>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="edit-category">{{ languageService.t('productForm.category') }}</label>
+          <select id="edit-category" formControlName="categoryId" (change)="onCategoryChange($event)">
+            <option value="0" disabled>{{ languageService.t('productForm.selectCategory') }}</option>
+            <option *ngFor="let category of categories" [value]="category.categoryId">{{ category.categoryTitle }}</option>
           </select>
-          <div class="error-message"
-            *ngIf="productForm.get('categoryId').invalid && (productForm.get('categoryId').dirty || productForm.get('categoryId').touched)">
-            <small class="text-danger" *ngIf="productForm.get('categoryId').errors.required">Category is
-              required.</small>
-            <small class="text-danger" *ngIf="productForm.get('categoryId').errors.greaterThanZero">Category must be
-              more than 0.</small>
+          <div class="error-message" *ngIf="productForm.get('categoryId').invalid && productForm.get('categoryId').touched">
+            <small>{{ languageService.t('productForm.selectCategoryError') }}</small>
           </div>
         </div>
 
-        <!-- SubCategory ID -->
-        <div class="col-md-6">
-          <label>SubCategory:</label>
-          <select class="form-control" id="subCategoryId" formControlName="subCategoryId">
-            <option value="0" selected>Select SubCategory</option>
-            <option *ngFor="let subCategory of filteredSubCategories" [value]="subCategory.id">
-              {{ subCategory.name }}
-            </option>
+        <div class="form-field">
+          <label for="edit-subcategory">{{ languageService.t('productForm.subCategory') }}</label>
+          <select id="edit-subcategory" formControlName="subCategoryId"
+            [disabled]="filteredSubCategories.length === 0">
+            <option value="0" disabled>{{ languageService.t('productForm.selectSubCategory') }}</option>
+            <option *ngFor="let subCategory of filteredSubCategories" [value]="subCategory.id">{{ subCategory.name }}</option>
           </select>
-          <div class="error-message"
-            *ngIf="productForm.get('subCategoryId').invalid && (productForm.get('subCategoryId').dirty || productForm.get('subCategoryId').touched)">
-            <small class="text-danger" *ngIf="productForm.get('subCategoryId').errors.required">SubCategory is
-              required.</small>
-            <small class="text-danger" *ngIf="productForm.get('subCategoryId').errors.greaterThanZero">SubCategory must
-              be more than 0.</small>
+          <div class="error-message" *ngIf="productForm.get('subCategoryId').invalid && productForm.get('subCategoryId').touched">
+            <small>{{ languageService.t('productForm.selectSubCategoryError') }}</small>
           </div>
         </div>
-
       </div>
-      <button type="submit" class="btn btn-primary">Edit Product</button>
+
+      <footer class="form-actions">
+        <button type="button" class="cancel-button" (click)="onClose()">{{ languageService.t('productForm.cancel') }}</button>
+        <button type="submit" class="submit-button">
+          <i class="fa fa-floppy-disk" aria-hidden="true"></i>{{ languageService.t('productForm.saveAction') }}
+        </button>
+      </footer>
     </form>
   </div>
-</div>
+</section>

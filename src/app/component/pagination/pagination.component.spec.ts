@@ -1,23 +1,13 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { PaginationComponent } from './pagination.component';
 
 describe('PaginationComponent', () => {
-  let component: PaginationComponent;
-  let fixture: ComponentFixture<PaginationComponent>;
+  it('shows the current page when initialized beyond the first visible range', () => {
+    const component = new PaginationComponent();
+    component.currentPage = 7;
+    component.totalPages = Array.from({ length: 10 }, (_, index) => index + 1);
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [PaginationComponent]
-    })
-    .compileComponents();
-    
-    fixture = TestBed.createComponent(PaginationComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
+    component.ngOnChanges();
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(component.visiblePages).toContain(7);
   });
 });

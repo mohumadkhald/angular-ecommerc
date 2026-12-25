@@ -133,3 +133,44 @@
     width: 100%;
   }
 }
+
+.modal-subtitle {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.stock-modal-intro {
+  margin-bottom: 14px;
+  color: #475569;
+}
+
+.stock-quantity-message {
+  margin: 8px 0 4px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.stock-availability {
+  margin: 0;
+  color: #9a6700;
+  font-size: 0.9rem;
+}
+
+.stock-availability.stock-empty,
+.stock-empty-notice {
+  color: #b42318;
+}
+
+.stock-empty-notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: #fff0ed;
+  border-radius: 8px;
+}
+
+.modal-footer .btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}

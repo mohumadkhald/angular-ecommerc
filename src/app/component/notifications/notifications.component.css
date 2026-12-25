@@ -1,0 +1,300 @@
+/* ================= NOTIFICATIONS ================= */
+h1 {
+  color: #1a1a2e;
+  font-weight: 700;
+  position: relative;
+  display: inline-block;
+}
+
+h1::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, #ff9800, #ff6b00);
+  border-radius: 3px;
+}
+
+/* Mark all button */
+.btn-outline-primary {
+  border-radius: 8px !important;
+  border: 2px solid #ff9800 !important;
+  color: #ff9800 !important;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+.btn-outline-primary:hover {
+  background: linear-gradient(135deg, #ff9800, #ff6b00) !important;
+  border-color: #ff9800 !important;
+  color: white !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 152, 0, 0.4);
+}
+
+/* Alert */
+.alert-info {
+  background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+  border: none;
+  border-radius: 12px;
+  color: #1a1a2e;
+  font-weight: 500;
+  border-left: 4px solid #2196f3;
+  text-align: center;
+  padding: 30px;
+}
+
+.alert-info::before {
+  content: '🔔';
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 10px;
+  opacity: 0.5;
+}
+
+/* Spinner */
+.spinner-border {
+  width: 3rem;
+  height: 3rem;
+  color: #ff9800;
+}
+
+/* List group */
+.list-group-item {
+  border: none;
+  border-radius: 12px !important;
+  margin-bottom: 10px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #f8f9ff, #ffffff);
+  border: 1px solid rgba(255, 152, 0, 0.1);
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.list-group-item:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  transform: translateX(5px);
+  border-color: rgba(255, 152, 0, 0.3);
+}
+
+.list-group-item-light {
+  background: linear-gradient(135deg, #fff8e1, #ffffff) !important;
+  border-left: 4px solid #ff9800 !important;
+}
+
+/* Badge */
+.badge.bg-primary {
+  background: linear-gradient(135deg, #ff9800, #ff6b00) !important;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-weight: 500;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* Notification title */
+.list-group-item h5 {
+  color: #1a1a2e;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.list-group-item p {
+  color: #555;
+  margin-top: 5px;
+}
+
+.list-group-item small {
+  color: #999;
+  font-size: 0.8rem;
+}
+
+/* Buttons */
+.btn-outline-secondary {
+  border-radius: 6px !important;
+  border: 2px solid #999 !important;
+  color: #666 !important;
+  transition: all 0.3s ease;
+  padding: 4px 10px;
+}
+
+.btn-outline-secondary:hover {
+  background: #28a745 !important;
+  border-color: #28a745 !important;
+  color: white !important;
+  transform: scale(1.1);
+}
+
+.btn-outline-danger {
+  border-radius: 6px !important;
+  border: 2px solid #ff4444 !important;
+  color: #ff4444 !important;
+  transition: all 0.3s ease;
+  padding: 4px 10px;
+}
+
+.btn-outline-danger:hover {
+  background: #ff4444 !important;
+  color: white !important;
+  transform: scale(1.1);
+  box-shadow: 0 2px 8px rgba(255, 68, 68, 0.4);
+}
+
+/* Pagination */
+.pagination {
+  --bs-pagination-bg: transparent;
+  --bs-pagination-border-color: rgba(255, 152, 0, 0.2);
+}
+
+.page-link {
+  background: transparent;
+  border: 2px solid rgba(255, 152, 0, 0.2);
+  color: #1a1a2e;
+  border-radius: 8px !important;
+  margin: 0 4px;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+.page-link:hover {
+  background: linear-gradient(135deg, #ff9800, #ff6b00);
+  border-color: #ff9800;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+}
+
+.page-item.disabled .page-link {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.notification-view-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px !important;
+  border: 1px solid #334155 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(135deg, #334155, #475569) !important;
+  white-space: nowrap;
+  color: #fff !important;
+  text-decoration: none;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(51, 65, 85, 0.18);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.notification-view-link i {
+  color: #fbbf24;
+}
+
+.notification-view-link:hover {
+  border-color: #ea580c !important;
+  background: linear-gradient(135deg, #f59e0b, #ea580c) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(234, 88, 12, 0.24);
+}
+
+.notification-view-link:focus-visible {
+  outline: 3px solid rgba(245, 158, 11, 0.4);
+  outline-offset: 2px;
+}
+
+.coupon-details-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.62);
+}
+
+.coupon-details-modal {
+  width: min(520px, 100%);
+  max-height: min(85vh, 720px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+}
+
+.coupon-details-header,
+.coupon-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.coupon-details-header {
+  margin-bottom: 20px;
+}
+
+.coupon-details-header span,
+.coupon-details-grid small,
+.coupon-code-row small {
+  display: block;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.coupon-details-header h2 {
+  margin: 4px 0 0;
+  color: #172554;
+  font-size: 1.3rem;
+}
+
+.coupon-code-row {
+  padding: 14px;
+  border: 1px dashed #f59e0b;
+  border-radius: 12px;
+  background: #fffbeb;
+}
+
+.coupon-code-row code {
+  display: block;
+  margin-top: 5px;
+  color: #92400e;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.coupon-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.coupon-details-grid > div {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+@media (max-width: 480px) {
+  .coupon-details-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .coupon-details-modal {
+    width: 100%;
+    max-height: 88vh;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+  }
+}

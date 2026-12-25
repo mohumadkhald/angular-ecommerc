@@ -1,61 +1,57 @@
-<div class="bg-primary custom-class">
-    <button type="button" class="close" aria-label="Close" (click)="close()">
-        <span aria-hidden="true">&times;</span>
-    </button>
-    <h2 class="text-center text-light mt-4" mat-dialog-title>{{data.name}}</h2>
-    <form [formGroup]="changePwdForm">
-        <div mat-dialog-content>
-            <div>
-                <input placeholder="Enter Old Password" matInput type="password" formControlName="oldPassword">
-                <div *ngIf="changePwdForm.get('oldPassword')?.hasError('required') && changePwdForm.get('oldPassword')?.touched"
-                    class="err-msg">
-                    Old Password is required
-                </div>
-                <div *ngIf="responseMessage" class="err-msg">{{ responseMessage }}</div>
-                <!-- <div *ngIf="changePwdForm.get('oldPassword')?.hasError('pattern') && changePwdForm.get('oldPassword')?.touched"
-                    class="err-msg">
-                    Password must contain at least one digit, one lowercase, and one uppercase letter, and be at
-                    least 8
-                    characters long
-                </div> -->
-            </div>
-            <div>
-                <input placeholder="Enter New Password" matInput type="password" formControlName="password">
-                <div *ngIf="changePwdForm.get('password')?.hasError('required') && changePwdForm.get('password')?.touched"
-                    class="err-msg">
-                    Password is required
-                </div>
-                <div *ngIf="changePwdForm.get('password')?.hasError('pattern') && changePwdForm.get('password')?.touched"
-                    class="err-msg">
-                    Password must contain at least one digit, one lowercase, and one uppercase letter, and be at
-                    least 8
-                    characters long
-                </div>
-            </div>
-            <div>
-                <input placeholder="Enter Confirm Password" matInput type="password" formControlName="confirmPassword"
-                    [ngClass]="{
-                    'margin-top-40': !changePwdForm.get('password')?.touched || !changePwdForm.get('password')?.errors,
-                    'margin-top-0': changePwdForm.get('password')?.touched && changePwdForm.get('password')?.errors
-                  }" (blur)="onConfirmPasswordBlur()" (focus)="onConfirmPasswordFocus()">
-                <div *ngIf="changePwdForm.get('confirmPassword')?.hasError('required') && changePwdForm.get('confirmPassword')?.touched"
-                    class="err-msg">
-                    Confirm Password is required
-                </div>
-                <div *ngIf="!changePwdForm.get('confirmPassword')?.hasError('required') && confirmPasswordBlurred && changePwdForm.errors?.['mismatch']"
-                    class="err-msg">
-                    Passwords do not match
-                </div>
-            </div>
-        </div>
-        <div class="mybtn">
-            <div></div>
-            <button [ngClass]="{
-                'margin-top-10': !changePwdForm.get('password')?.touched || !changePwdForm.get('password')?.errors && !changePwdForm.get('confirmPassword')?.errors,
-                'margin-top-0': changePwdForm.get('password')?.touched && changePwdForm.get('password')?.errors
-              }" class="btn btn-send" [disabled]="!changePwdForm.valid" (click)="onOkClick()">Set Password
-            </button>
-            <div></div>
-        </div>
-    </form>
-</div>
+<section class="password-modal" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <header class="password-modal-header">
+    <span class="password-modal-icon" aria-hidden="true"><i class="fa fa-key"></i></span>
+    <div>
+      <p class="password-modal-eyebrow">{{ languageService.t('passwordModal.security') }}</p>
+      <h2 mat-dialog-title>{{ languageService.t('passwordModal.changeTitle') }}</h2>
+      <p class="password-modal-description">{{ languageService.t('passwordModal.changeDescription') }}</p>
+    </div>
+  </header>
+
+  <form [formGroup]="changePwdForm" (ngSubmit)="onOkClick()" novalidate>
+    <div mat-dialog-content class="password-modal-content">
+      <div class="password-field">
+        <label for="old-password">{{ languageService.t('passwordModal.oldPassword') }}</label>
+        <input id="old-password" type="password" autocomplete="current-password" formControlName="oldPassword">
+        <p *ngIf="changePwdForm.get('oldPassword')?.hasError('required') && changePwdForm.get('oldPassword')?.touched" class="password-field-error">
+          {{ languageService.t('passwordModal.oldPasswordRequired') }}
+        </p>
+      </div>
+
+      <div class="password-field">
+        <label for="change-new-password">{{ languageService.t('passwordModal.newPassword') }}</label>
+        <input id="change-new-password" type="password" autocomplete="new-password" formControlName="password">
+        <p *ngIf="changePwdForm.get('password')?.hasError('required') && changePwdForm.get('password')?.touched" class="password-field-error">
+          {{ languageService.t('passwordModal.passwordRequired') }}
+        </p>
+        <p *ngIf="changePwdForm.get('password')?.hasError('pattern') && changePwdForm.get('password')?.touched" class="password-field-hint">
+          {{ languageService.t('passwordModal.passwordRequirements') }}
+        </p>
+      </div>
+
+      <div class="password-field">
+        <label for="change-confirm-password">{{ languageService.t('passwordModal.confirmPassword') }}</label>
+        <input id="change-confirm-password" type="password" autocomplete="new-password" formControlName="confirmPassword"
+          (blur)="onConfirmPasswordBlur()" (focus)="onConfirmPasswordFocus()">
+        <p *ngIf="changePwdForm.get('confirmPassword')?.hasError('required') && changePwdForm.get('confirmPassword')?.touched" class="password-field-error">
+          {{ languageService.t('passwordModal.confirmRequired') }}
+        </p>
+        <p *ngIf="!changePwdForm.get('confirmPassword')?.hasError('required') && confirmPasswordBlurred && changePwdForm.errors?.['mismatch']" class="password-field-error">
+          {{ languageService.t('passwordModal.passwordMismatch') }}
+        </p>
+      </div>
+
+      <p *ngIf="responseMessage" class="password-server-error" role="alert">{{ responseMessage }}</p>
+    </div>
+
+    <footer class="password-modal-actions">
+      <button type="button" class="password-cancel" [disabled]="saving" (click)="close()">
+        {{ languageService.t('passwordModal.cancel') }}
+      </button>
+      <button type="submit" class="password-submit" [disabled]="changePwdForm.invalid || saving">
+        <i class="fa" [class.fa-key]="!saving" [class.fa-spinner]="saving" [class.fa-spin]="saving" aria-hidden="true"></i>
+        {{ languageService.t(saving ? 'passwordModal.saving' : 'passwordModal.changeAction') }}
+      </button>
+    </footer>
+  </form>
+</section>

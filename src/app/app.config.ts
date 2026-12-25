@@ -1,4 +1,4 @@
-import { ApplicationConfig, importProvidersFrom } from '@angular/core';
+import { ApplicationConfig, DEFAULT_CURRENCY_CODE, ErrorHandler } from '@angular/core';
 import {
   provideRouter,
   withComponentInputBinding,
@@ -16,10 +16,12 @@ import {NgxImgZoomModule} from "ngx-img-zoom";
 import { provideToastr } from 'ngx-toastr';
 import { delayInterceptor } from './delay.interceptor';
 import { httpCacheInterceptor } from './http-cache.interceptor';
+import { GlobalErrorHandler } from './utils/global-error.handler';
 
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: DEFAULT_CURRENCY_CODE, useValue: 'USD' },
     provideAnimations(), // required animations providers
     provideToastr(),
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
@@ -35,6 +37,8 @@ export const appConfig: ApplicationConfig = {
       delayInterceptor,
       // httpCacheInterceptor,
       AuthInterceptor
-    ])), provideAnimationsAsync(), provideAnimationsAsync(),
+    ])), provideAnimationsAsync(),
+    // Global Error Handler - auto-reports errors to backend
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
   ]
 };

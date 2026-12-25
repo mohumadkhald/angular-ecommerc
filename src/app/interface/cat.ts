@@ -11,11 +11,14 @@
   export interface CartItem {
     totalPriceDiscounted: number;
     itemID: number;
-    productId: number;
+    ProductId: number;
     color: string;
     size: string;
     quantity: number;
     productTitle: string;
     totalPrice: number;
     imageUrl: string;
+    price?: number;
+    discount?: number;
+    discountedPrice?: number;
   }

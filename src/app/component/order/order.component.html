@@ -1,68 +1,151 @@
-<div class="mb-5" *ngIf="orders && orders.length > 0; else noOrders">
-    <div class="order-container">
-        <div *ngFor="let order of orders" class="order-card">
+<main class="orders-page" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <header class="orders-heading">
+    <div>
+      <p class="orders-eyebrow"><i class="fa fa-history" aria-hidden="true"></i>{{ languageService.t('orders.eyebrow') }}</p>
+      <h1>{{ languageService.t('orders.title') }}</h1>
+      <p class="orders-subtitle">{{ languageService.t('orders.subtitle') }}</p>
+    </div>
+    <button *ngIf="isAuthenticated" type="button" class="orders-refresh" (click)="loadOrders()" [disabled]="loading">
+      <i class="fa fa-refresh" [class.fa-spin]="loading" aria-hidden="true"></i>
+      <span>{{ languageService.t('orders.refresh') }}</span>
+    </button>
+  </header>
 
-            <!-- Order Header -->
-            <div class="order-header">
-                <h2>Order #{{ order.id }}</h2>
-                <p>
-                    Status:
-                    <span class="status" [ngClass]="order.status.toLowerCase()">
-                        {{ order.status }}
-                    </span>
-                </p>
-                <p>Order Date: {{ order.orderDate | date: 'short' }}</p>
-                <p>Delivery Date: {{ order.deliveryDate | date: 'short' }}</p>
-            </div>
+  <section *ngIf="!isAuthenticated" class="orders-state" aria-live="polite">
+    <div class="state-icon"><i class="fa fa-lock" aria-hidden="true"></i></div>
+    <h2>{{ languageService.t('orders.signInTitle') }}</h2>
+    <p>{{ languageService.t('orders.signInPrompt') }}</p>
+    <a class="orders-primary-action" routerLink="/auth/login">{{ languageService.t('orders.signIn') }}</a>
+  </section>
 
-            <hr>
+  <ng-container *ngIf="isAuthenticated">
+    <div *ngIf="focusedOrderId !== null" class="focused-order-notice">
+      <span>{{ languageService.tWithParams('orders.openedFromNotification', { id: '' + focusedOrderId }) }}</span>
+      <a routerLink="/orders">{{ languageService.t('orders.showAll') }}</a>
+    </div>
 
-            <!-- Shipping Info -->
-            <div class="shipping-address">
-                <h3>Shipping Address</h3>
-                <p>{{ order.shippingAddress.street }}, {{ order.shippingAddress.city }}, {{
-                    order.shippingAddress.country }}</p>
-                <p>Shipping Price: $20</p>
-                <p>Total Price: ${{ order.totalPrice }}</p>
-            </div>
+    <nav *ngIf="focusedOrderId === null" class="orders-filters" [attr.aria-label]="languageService.t('orders.filterLabel')">
+      <button *ngFor="let filter of statusFilters" type="button" class="orders-filter"
+        [class.active]="selectedStatus === filter.value" [attr.aria-pressed]="selectedStatus === filter.value"
+        (click)="selectStatus(filter.value)">
+        {{ languageService.t(filter.label) }}
+      </button>
+    </nav>
 
-            <hr>
+    <div *ngIf="loading && orders.length === 0" class="orders-state orders-loading-state" role="status" aria-live="polite">
+      <span class="orders-spinner" aria-hidden="true"></span>
+      <p>{{ languageService.t('orders.loading') }}</p>
+    </div>
 
-            <!-- Order Items -->
-            <h3 class="text-danger">Order Items ({{ order.orderItems.length }})</h3>
-            <div class="order-items">
-                <div *ngFor="let item of order.orderItems" class="order-item">
+    <section *ngIf="loadError" class="orders-error" role="alert">
+      <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
+      <span>{{ languageService.t('orders.loadFailed') }}</span>
+      <button type="button" (click)="loadOrders()">{{ languageService.t('orders.retry') }}</button>
+    </section>
 
-                    <div class="row">
-                        <img [src]="item.img" alt="{{ item.productName }}" class="product-img" />
-                        <div class="offset-2 col-3 item-info">
-                            <p class="product-name">{{ item.productName }}</p>
-                            <p>Price: ${{ item.price }}</p>
-                            <p>Discount: {{ item.discount }} %</p>
-                            <p>Total Price: ${{ getItemTotal(item) }}</p>
-                        </div>
-                    </div>
+    <section *ngIf="!loading && !loadError && orders.length === 0" class="orders-state">
+      <div class="state-icon"><i class="fa fa-shopping-bag" aria-hidden="true"></i></div>
+      <h2>{{ languageService.t(selectedStatus === 'ALL' ? 'orders.emptyTitle' : 'orders.emptyFilteredTitle') }}</h2>
+      <p>{{ languageService.t(selectedStatus === 'ALL' ? 'orders.empty' : 'orders.emptyFiltered') }}</p>
+      <a *ngIf="selectedStatus === 'ALL'" class="orders-primary-action" routerLink="/">
+        {{ languageService.t('orders.startShopping') }}
+      </a>
+    </section>
 
+    <section *ngIf="orders.length > 0" class="orders-list" [attr.aria-busy]="loading">
+      <article *ngFor="let order of orders" class="order-history-card">
+        <header class="order-card-header">
+          <div class="order-heading-main">
+            <p class="order-number-label"><i class="fa fa-receipt" aria-hidden="true"></i>{{ languageService.tWithParams('orders.orderNumber', { id: '' + order.id }) }}</p>
+            <p class="order-date">
+              <i class="fa fa-calendar-o" aria-hidden="true"></i>
+              <span>{{ order.orderDate ? (order.orderDate | date:'medium') : languageService.t('orders.dateUnavailable') }}</span>
+            </p>
+          </div>
+          <div class="order-heading-actions">
+            <span class="order-status-badge" [ngClass]="'status-' + getStatusClass(order.status)">
+              {{ getStatusLabel(order.status) }}
+            </span>
+            <button *ngIf="order.status === 'PENDING'" type="button" class="order-cancel-button"
+              [disabled]="cancellingOrderId !== null" (click)="cancelOrder(order)">
+              <i class="fa" [class.fa-times-circle]="cancellingOrderId !== order.id"
+                [class.fa-spinner]="cancellingOrderId === order.id" [class.fa-spin]="cancellingOrderId === order.id"
+                aria-hidden="true"></i>
+              {{ languageService.t(cancellingOrderId === order.id ? 'orders.cancelling' : 'orders.cancel') }}
+            </button>
+          </div>
+        </header>
 
-                    <div class="item-details">
-                        <!-- Variations horizontal scroll -->
-                        <div class="variation-scroll">
-                            <div *ngFor="let variation of item.productVariations" class="variation-card">
-                                <p><strong>{{ variation.color }}</strong></p>
-                                <p>Size: {{ variation.size }}</p>
-                                <p>Qty: {{ variation.quantity }}</p>
-                                <p>Total: ${{ item.totalPrice * variation.quantity }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="order-summary">
+          <div class="order-address">
+            <span class="summary-label"><i class="fa fa-map-marker" aria-hidden="true"></i>{{ languageService.t('orders.shippingAddress') }}</span>
+            <p *ngIf="getShippingAddress(order); else addressUnavailable">{{ getShippingAddress(order) }}</p>
+            <ng-template #addressUnavailable><p class="muted-text">{{ languageService.t('orders.addressUnavailable') }}</p></ng-template>
+          </div>
+          <div class="order-total">
+            <span class="summary-label">{{ languageService.t('orders.orderTotal') }}</span>
+            <strong>{{ (order.totalPrice ?? 0) | currency:'USD':'symbol':'1.2-2' }}</strong>
+            <span *ngIf="order.deliveryDate" class="delivery-date">
+              {{ languageService.t('orders.deliveryDate') }}: {{ order.deliveryDate | date:'mediumDate' }}
+            </span>
+          </div>
         </div>
-    </div>
-</div>
 
-<ng-template #noOrders>
-    <div class="cont-empty">
-        <p>No orders found.</p>
-    </div>
-</ng-template>
+        <div class="order-items-heading">
+          <div class="order-items-title">
+            <h2>{{ languageService.t('orders.items') }}</h2>
+            <span>{{ getOrderItems(order).length }}</span>
+          </div>
+          <div *ngIf="getOrderItems(order).length > 1" class="order-item-navigation"
+            [attr.aria-label]="languageService.t('orders.itemNavigationLabel')">
+            <button type="button" class="order-item-previous" (click)="showPreviousOrderItem(order)"
+              [attr.aria-label]="languageService.t('orders.previousItem')"
+              [title]="languageService.t('orders.previousItem')">
+              <i class="fa" [ngClass]="languageService.isRTL ? 'fa-chevron-right' : 'fa-chevron-left'" aria-hidden="true"></i>
+            </button>
+            <span aria-live="polite">{{ getOrderItemPosition(order) }}</span>
+            <button type="button" class="order-item-next" (click)="showNextOrderItem(order)"
+              [attr.aria-label]="languageService.t('orders.nextItem')"
+              [title]="languageService.t('orders.nextItem')">
+              <i class="fa" [ngClass]="languageService.isRTL ? 'fa-chevron-left' : 'fa-chevron-right'" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="order-items-list">
+          <article *ngIf="getCurrentOrderItem(order) as item" class="order-item-row">
+            <div class="product-image-wrap">
+              <img *ngIf="item.img; else productPlaceholder" [src]="item.img" [alt]="item.productName || languageService.t('orders.productImageAlt')">
+              <ng-template #productPlaceholder><span class="product-placeholder"><i class="fa fa-picture-o" aria-hidden="true"></i></span></ng-template>
+            </div>
+            <div class="product-order-info">
+              <h3>{{ item.productName || languageService.t('orders.unnamedProduct') }}</h3>
+              <div class="product-price-lines">
+                <span>{{ languageService.t('orders.unitPrice') }}: {{ getItemUnitPrice(item) | currency:'USD':'symbol':'1.2-2' }}</span>
+                <span>{{ languageService.t('orders.quantity') }}: {{ getItemQuantity(item) }}</span>
+              </div>
+              <div *ngIf="item.productVariations?.length" class="variation-list">
+                <span *ngFor="let variation of item.productVariations" class="variation-chip">
+                  {{ variation.color || '—' }} · {{ variation.size || '—' }} × {{ variation.quantity || 0 }}
+                </span>
+              </div>
+            </div>
+            <strong class="product-line-total">{{ getItemTotal(item) | currency:'USD':'symbol':'1.2-2' }}</strong>
+          </article>
+        </div>
+      </article>
+    </section>
+
+    <nav *ngIf="focusedOrderId === null && totalPages > 1" class="orders-pagination" [attr.aria-label]="languageService.t('orders.paginationLabel')">
+      <button type="button" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0 || loading">
+        <i class="fa" [ngClass]="languageService.isRTL ? 'fa-chevron-right' : 'fa-chevron-left'" aria-hidden="true"></i>
+        {{ languageService.t('orders.previous') }}
+      </button>
+      <span>{{ languageService.tWithParams('orders.page', { current: '' + (currentPage + 1), total: '' + totalPages }) }}</span>
+      <button type="button" (click)="goToPage(currentPage + 1)" [disabled]="currentPage >= totalPages - 1 || loading">
+        {{ languageService.t('orders.next') }}
+        <i class="fa" [ngClass]="languageService.isRTL ? 'fa-chevron-left' : 'fa-chevron-right'" aria-hidden="true"></i>
+      </button>
+    </nav>
+  </ng-container>
+</main>

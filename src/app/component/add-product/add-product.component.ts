@@ -11,6 +11,8 @@ import {
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { CategoryService } from '../../service/category.service';
 import { ProductService } from '../../service/product.service';
+import { LanguageService } from '../../service/language.service';
+import { ThemeService } from '../../service/theme.service';
 
 @Component({
   selector: 'app-add-product',
@@ -35,7 +37,9 @@ export class AddProductComponent implements OnInit {
     private formBuilder: FormBuilder,
     private productService: ProductService,
     private categoryService: CategoryService,
-    public activeModal: NgbActiveModal
+    public activeModal: NgbActiveModal,
+    public languageService: LanguageService,
+    public themeService: ThemeService,
   ) {}
 
   ngOnInit(): void {
@@ -45,7 +49,7 @@ export class AddProductComponent implements OnInit {
       size: ['', Validators.required],
       color: ['', Validators.required],
       price: [0, [Validators.required, greaterThanZeroValidator()]],
-      discountPercent: [0, [Validators.required, zeroOrMoreValidator()]],
+      discountPercent: [0, [Validators.required, zeroOrMoreValidator(), Validators.max(100)]],
       subCategoryId: [0, [Validators.required, greaterThanZeroValidator()]],
       categoryId: [0, [Validators.required, greaterThanZeroValidator()]],
     });
@@ -63,7 +67,7 @@ export class AddProductComponent implements OnInit {
     }
 
     if (this.selectedFiles.length < 5 || this.selectedFiles.length > 10) {
-      alert('Please upload between 5 and 10 images.');
+      alert(`${this.languageService.t('productForm.imageRange')} ${this.selectedFiles.length}`);
       return;
     }
 

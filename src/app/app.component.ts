@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 import {
-  ActivatedRoute,
   NavigationEnd,
   Router,
   RouterOutlet,
@@ -13,6 +12,7 @@ import { CommonModule } from '@angular/common';
 import { filter } from 'rxjs';
 import { BackendEventsService } from './service/backend-events.service';
 import { NotificationService } from './service/notification.service';
+import { ThemeService } from './service/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -28,31 +28,22 @@ import { NotificationService } from './service/notification.service';
 })
 export class AppComponent {
   title = 'commerce-frontend';
+  isDashboardRoute = false;
   constructor(
     public toastService: ToastService,
     private router: Router,
-    private route: ActivatedRoute,
     private backendEvents: BackendEventsService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    public themeService: ThemeService,
   ) {}
   ngOnInit() {
+    this.themeService.initialize();
     this.backendEvents.listenToBackendStatus();
+    this.isDashboardRoute = this.router.url.startsWith('/dashboard');
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
-        let active = this.route.root;
-
-        // Walk through the active route tree to the deepest child
-        while (active.firstChild) {
-          active = active.firstChild;
-        }
-
-        const routeConfig = active.snapshot.routeConfig;
-
-        console.log('---------------------------');
-        console.log('📌 Executed Route Path:', routeConfig?.path);
-        console.log('📌 Component:', routeConfig?.component?.name);
-        console.log('---------------------------');
+        this.isDashboardRoute = this.router.url.startsWith('/dashboard');
       });
 
   }

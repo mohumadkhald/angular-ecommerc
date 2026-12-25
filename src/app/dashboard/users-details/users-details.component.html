@@ -1,75 +1,104 @@
-<!-- Loading Spinner -->
-<div *ngIf="loading" class="spinner-container">
-    <mat-spinner></mat-spinner>
-    <div class="spinner-message pulse">Loading, please wait...</div>
-</div>
-
-<!-- User Details -->
-<div *ngIf="!loading" class="container mt-4 fade-in">
-    <div *ngIf="user" class="card user-card">
-        <div class="card-header text-center">
-            <h2>{{ user.firstName }} {{ user.lastName }}</h2>
+<main class="user-details-page">
+    <header class="user-details-heading">
+        <a routerLink="/dashboard/users" class="back-to-users">
+            <i class="fa" [class.fa-arrow-left]="!languageService.isRTL" [class.fa-arrow-right]="languageService.isRTL" aria-hidden="true"></i>
+            {{ languageService.t('users.backToUsers') }}
+        </a>
+        <div>
+            <p class="user-details-eyebrow">{{ languageService.t('users.directory') }}</p>
+            <h1>{{ languageService.t('users.userProfile') }}</h1>
         </div>
+    </header>
 
-        <div class="card-body">
-            <div class="row align-items-center">
-                <!-- User Image -->
-                <div class="col-12 col-md-4 mb-3 text-center">
-                    <div class="img-wrapper">
-                        <img *ngIf="user.imageUrl" [src]="user.imageUrl" class="user-img" alt="User Image" />
-                        <img *ngIf="!user.imageUrl" src="../../../assets/no-user.jpg" class="user-img"
-                            alt="User Image" />
+    <section *ngIf="loading" class="user-details-state" role="status">
+        <mat-spinner diameter="40"></mat-spinner>
+        <span>{{ languageService.t('users.loading') }}</span>
+    </section>
+
+    <section *ngIf="!loading && loadError" class="user-details-state user-details-error" role="alert">
+        <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
+        <h2>{{ languageService.t('users.loadFailed') }}</h2>
+        <a routerLink="/dashboard/users" class="back-to-users">{{ languageService.t('users.backToUsers') }}</a>
+    </section>
+
+    <ng-container *ngIf="!loading && !loadError">
+        <section *ngIf="user; else userNotFound" class="user-profile-card">
+            <div class="user-profile-hero">
+                <div class="user-profile-avatar">
+                    <img *ngIf="user.imageUrl; else defaultAvatar" [src]="user.imageUrl" [alt]="fullName" />
+                    <ng-template #defaultAvatar><i class="fa fa-user" aria-hidden="true"></i></ng-template>
+                </div>
+                <div class="user-profile-primary">
+                    <span class="user-profile-role"><i class="fa fa-shield" aria-hidden="true"></i> {{ roleLabel(user.role) }}</span>
+                    <h2>{{ fullName }}</h2>
+                    <p><i class="fa fa-envelope-o" aria-hidden="true"></i> {{ user.email || '—' }}</p>
+                </div>
+                <div class="user-profile-id">
+                    <span>{{ languageService.t('users.id') }}</span>
+                    <strong>#{{ user.userId || id }}</strong>
+                </div>
+            </div>
+
+            <div class="user-details-body">
+                <section class="user-information-section">
+                    <h3><i class="fa fa-address-card-o" aria-hidden="true"></i> {{ languageService.t('users.personalInformation') }}</h3>
+                    <div class="user-information-grid">
+                        <article class="user-information-item">
+                            <span class="information-icon"><i class="fa fa-envelope-o" aria-hidden="true"></i></span>
+                            <div><small>{{ languageService.t('users.email') }}</small><strong>{{ user.email || '—' }}</strong></div>
+                        </article>
+                        <article class="user-information-item">
+                            <span class="information-icon"><i class="fa fa-phone" aria-hidden="true"></i></span>
+                            <div><small>{{ languageService.t('users.phone') }}</small><strong>{{ user.phone || '—' }}</strong></div>
+                        </article>
+                        <article class="user-information-item">
+                            <span class="information-icon"><i class="fa fa-venus-mars" aria-hidden="true"></i></span>
+                            <div><small>{{ languageService.t('users.gender') }}</small><strong>{{ user.gender || '—' }}</strong></div>
+                        </article>
+                        <article class="user-information-item">
+                            <span class="information-icon"><i class="fa fa-check-circle" aria-hidden="true"></i></span>
+                            <div>
+                                <small>{{ languageService.t('users.emailVerified') }}</small>
+                                <strong [class.verified-text]="user.emailVerified" [class.unverified-text]="!user.emailVerified">
+                                    {{ languageService.t(user.emailVerified ? 'users.verified' : 'users.notVerified') }}
+                                </strong>
+                            </div>
+                        </article>
                     </div>
-                </div>
+                </section>
 
-                <!-- User Info -->
-                <div class="col-12 col-md-8">
-                    <ul class="list-group info-list">
-                        <li class="list-group-item"><strong>Email:</strong> {{ user.email }}</li>
-                        <li class="list-group-item"><strong>Phone:</strong> {{ user.phone || 'N/A' }}</li>
-                        <li class="list-group-item"><strong>Role:</strong> {{ user.role }}</li>
-                        <li class="list-group-item"><strong>Email Verified:</strong> {{ user.emailVerified }}</li>
-                        <li class="list-group-item"><strong>Gender:</strong> {{ user.gender }}</li>
-                        <li class="list-group-item"><strong>User ID:</strong> {{ user.userId }}</li>
-                    </ul>
-                </div>
+                <section class="user-credentials-section">
+                    <div class="credentials-heading">
+                        <div>
+                            <h3><i class="fa fa-lock" aria-hidden="true"></i> {{ languageService.t('users.accountAccess') }}</h3>
+                            <p>{{ languageService.t('users.accountAccessDescription') }}</p>
+                        </div>
+                    </div>
+                    <div *ngIf="credential as account; else noCredentials" class="credential-list">
+                        <button type="button" class="credential-row" [class.is-enabled]="account.accountNonExpired" [attr.aria-pressed]="account.accountNonExpired" (click)="toggleAccountNonExpired()">
+                            <span class="credential-label"><i class="fa fa-calendar-check-o" aria-hidden="true"></i>{{ languageService.t('users.accountNotExpired') }}</span>
+                            <span class="credential-status">{{ languageService.t(account.accountNonExpired ? 'users.enabled' : 'users.disabled') }}<i class="fa fa-toggle-on" aria-hidden="true"></i></span>
+                        </button>
+                        <button type="button" class="credential-row" [class.is-enabled]="account.accountNonLocked" [attr.aria-pressed]="account.accountNonLocked" (click)="toggleAccountNonLocked()">
+                            <span class="credential-label"><i class="fa fa-unlock-alt" aria-hidden="true"></i>{{ languageService.t('users.accountNotLocked') }}</span>
+                            <span class="credential-status">{{ languageService.t(account.accountNonLocked ? 'users.enabled' : 'users.disabled') }}<i class="fa fa-toggle-on" aria-hidden="true"></i></span>
+                        </button>
+                        <button type="button" class="credential-row" [class.is-enabled]="account.credentialsNonExpired" [attr.aria-pressed]="account.credentialsNonExpired" (click)="toggleCredentialsNonExpired()">
+                            <span class="credential-label"><i class="fa fa-key" aria-hidden="true"></i>{{ languageService.t('users.credentialsNotExpired') }}</span>
+                            <span class="credential-status">{{ languageService.t(account.credentialsNonExpired ? 'users.enabled' : 'users.disabled') }}<i class="fa fa-toggle-on" aria-hidden="true"></i></span>
+                        </button>
+                    </div>
+                    <ng-template #noCredentials><p class="no-credentials">{{ languageService.t('users.noCredentials') }}</p></ng-template>
+                </section>
             </div>
-
-            <!-- Credentials -->
-            <div class="mt-4">
-                <h4 class="section-title">Credentials</h4>
-                <ul class="list-group">
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <strong>Account Expired</strong>
-                        <button class="btn-toggle" [class.active]="!user.credential.accountNonExpired"
-                            (click)="toggleAccountNonExpired()">
-                        </button>
-                    </li>
-
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <strong>Account Locked</strong>
-                        <button class="btn-toggle" [class.active]="!user.credential.accountNonLocked"
-                            (click)="toggleAccountNonLocked()">
-                        </button>
-                    </li>
-
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <strong>Credentials Expired</strong>
-                        <button class="btn-toggle" [class.active]="!user.credential.credentialsNonExpired"
-                            (click)="toggleCredentialsNonExpired()">
-                        </button>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- User Not Found -->
-<div class="cont-notfound fade-in" *ngIf="!user && !loading">
-    <div class="text-center">
-        <h1 class="not-found-title text-danger">
-            This User With ID {{ id }} Not Found
-        </h1>
-    </div>
-</div>
+        </section>
+        <ng-template #userNotFound>
+            <section class="user-details-state user-details-error" role="status">
+                <i class="fa fa-user-times" aria-hidden="true"></i>
+                <h2>{{ languageService.t('users.userNotFound') }}</h2>
+                <p>{{ languageService.t('users.id') }} #{{ id }}</p>
+                <a routerLink="/dashboard/users" class="back-to-users">{{ languageService.t('users.backToUsers') }}</a>
+            </section>
+        </ng-template>
+    </ng-container>
+</main>

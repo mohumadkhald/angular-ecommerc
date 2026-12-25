@@ -13,13 +13,14 @@ body {
 ========================= */
 .header {
     width: 100%;
-    height: 40px;
+    height: auto;
     position: fixed;
     top: 0;
     left: 0;
     z-index: 1000;
-    background-color: white;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    border-radius: 0 !important;
 }
 
 /* =========================
@@ -30,8 +31,16 @@ body {
     flex-direction: column;
     min-height: 100vh;
     /* full viewport */
-    padding-top: 110px;
+    padding-top: 95px;
     /* space for fixed header */
+}
+
+.page-wrapper.admin-shell {
+    padding-top: 0;
+}
+
+.page-wrapper.admin-shell .content {
+    margin-top: 0;
 }
 
 /* =========================
@@ -46,6 +55,7 @@ body {
     /* content at top */
     padding: 0;
     margin: 0;
+    margin-top: 0;
 }
 
 /* =========================
@@ -53,7 +63,7 @@ body {
 ========================= */
 .footer {
     width: 100%;
-    background-color: #f1f1f1;
+    background-color: var(--theme-surface-muted, #f1f1f1);
     text-align: center;
     margin: 0;
     /* remove extra spacing */
@@ -64,36 +74,126 @@ body {
 ========================= */
 .toast-container {
     position: fixed;
-    top: 17%;
-    right: 1%;
-    z-index: 999;
-    pointer-events: auto;
-    color: white;
-    padding: 5px;
-    max-width: 600px;
+    top: 112px;
+    inset-inline-end: 20px;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(420px, calc(100vw - 32px));
+    pointer-events: none;
 }
 
 .toast-message {
-    background-color: rgb(61, 106, 29);
-    color: white;
-    padding: 15px;
-    margin: 5px 0;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid #e2e8f0;
+    border-inline-start-width: 4px;
+    border-radius: 15px;
+    color: #1e293b;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 3px 8px rgba(15, 23, 42, 0.06);
+    pointer-events: auto;
+    animation: toast-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-/* Exit button for toast */
+.toast-message:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 34px rgba(15, 23, 42, 0.17), 0 4px 10px rgba(15, 23, 42, 0.07);
+}
+
+.toast-success {
+    border-color: #dcfce7;
+    border-inline-start-color: #16a34a;
+}
+
+.toast-error {
+    border-color: #fee2e2;
+    border-inline-start-color: #dc2626;
+}
+
+.toast-warning {
+    border-color: #fef3c7;
+    border-inline-start-color: #d97706;
+}
+
+.toast-icon {
+    display: grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 11px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.toast-success .toast-icon {
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.toast-error .toast-icon {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.toast-warning .toast-icon {
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.toast-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
 .exit-toast {
-    background-color: red;
+    display: grid;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    padding: 0;
     border: none;
-    color: white;
-    font-size: 12px;
-    padding: 1px 6px;
-    margin-left: 15px;
-    position: relative;
-    top: -15px;
-    right: -15px;
-    float: right;
+    border-radius: 9px;
+    color: #64748b;
+    background: transparent;
+    font-size: 20px;
+    line-height: 1;
     cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease;
+}
+
+.exit-toast:hover {
+    color: #172b4d;
+    background: rgba(15, 23, 42, 0.08);
+}
+
+.exit-toast:focus-visible {
+    outline: 2px solid #176b78;
+    outline-offset: 2px;
+}
+
+@keyframes toast-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* =========================
@@ -103,7 +203,7 @@ body {
 /* Medium devices */
 @media (max-width: 1080px) {
     .page-wrapper {
-        padding-top: 110px;
+        padding-top: 140px;
         /* same header offset */
     }
 }
@@ -111,43 +211,7 @@ body {
 /* Smaller tablets */
 @media (max-width: 992px) {
     .page-wrapper {
-        padding-top: 100px;
-    }
-
-    .toast-container {
-        top: 13%;
-        right: 1%;
-        z-index: 9999;
-        padding: 15px;
-        opacity: 1;
-    }
-
-    .toast-err {
-        position: fixed;
-        top: 13.5%;
-        right: .3%;
-        z-index: 9999;
-        color: white;
-        background-color: rgb(202, 23, 11);
-        opacity: 1;
-        padding: 15px;
-    }
-
-    .toast-warn {
-        position: fixed;
-        top: 13.5%;
-        right: .3%;
-        z-index: 9999;
-        color: white;
-        background-color: rgb(187, 117, 13);
-        opacity: 1;
-        padding: 15px;
-    }
-
-    .exit-toast {
-        padding: 3px 8px;
-        top: -15px;
-        right: -15px;
+        padding-top: 140px;
     }
 
     .page-wrapper {
@@ -155,7 +219,7 @@ body {
         flex-direction: column;
         min-height: 100vh;
         /* full viewport */
-        padding-top: 95px;
+        padding-top: 140px;
         /* space for fixed header */
     }
 
@@ -164,46 +228,7 @@ body {
 /* Smaller tablets */
 @media (max-width: 768px) {
     .page-wrapper {
-        padding-top: 100px;
-    }
-
-    .toast-container {
-        top: 15%;
-        right: 1%;
-        z-index: 9999;
-        padding: 12px;
-        opacity: 1;
-    }
-    .toast-message {
-        padding: 10px;
-    }
-
-    .toast-err {
-        position: fixed;
-        top: 13.5%;
-        right: .3%;
-        z-index: 9999;
-        color: white;
-        background-color: rgb(202, 23, 11);
-        opacity: 1;
-        padding: 15px;
-    }
-
-    .toast-warn {
-        position: fixed;
-        top: 13.5%;
-        right: .3%;
-        z-index: 9999;
-        color: white;
-        background-color: rgb(187, 117, 13);
-        opacity: 1;
-        padding: 15px;
-    }
-
-    .exit-toast {
-        padding: 0px 4px;
-        top: -10px;
-        right: -10px;
+        padding-top: 160px;
     }
 
     .page-wrapper {
@@ -211,7 +236,7 @@ body {
         flex-direction: column;
         min-height: 100vh;
         /* full viewport */
-        padding-top: 135px;
+        padding-top: 160px;
         /* space for fixed header */
     }
 }
@@ -219,37 +244,80 @@ body {
 /* Mobile phones */
 @media (max-width: 480px) {
     .page-wrapper {
-        padding-top: 135px;
-    }
-
-    .toast-container {
-        top: 16.5%;
-        right: 1%;
-        z-index: 9999;
-        padding: 2px;
-        margin: 2px;
-    }
-
-    .toast-message {
-        padding: 5px;
-        font-size: 10px;
-    }
-
-    .toast-err,
-    .toast-warn {
-        top: 16.5%;
-        right: .3%;
-        padding: 15px;
-    }
-
-    .exit-toast {
-        padding: 0px 3px;
-        top: -6px;
-        right: -5px;
+        padding-top: 155px;
     }
 
     .toggle-btn {
         padding: 8px 12px;
         font-size: 14px;
     }
+}
+
+@media (max-width: 360px) {
+    .page-wrapper {
+        padding-top: 175px;
+    }
+}
+
+/* =========================
+   RTL Support
+========================= */
+[dir="rtl"] .content {
+    margin-left: 0;
+    margin-right: 20px;
+}
+
+/* RTL Responsive */
+@media (max-width: 992px) {
+}
+
+@media (max-width: 768px) {
+}
+
+@media (max-width: 480px) {
+}
+
+@media (max-width: 480px) {
+    .toast-container {
+        top: 184px;
+        inset-inline-end: 12px;
+        width: calc(100vw - 24px);
+    }
+
+    .toast-message {
+        gap: 10px;
+        padding: 11px 12px;
+    }
+
+    .toast-text {
+        font-size: 13px;
+    }
+}
+
+@media (min-width: 481px) and (max-width: 768px) {
+    .toast-container {
+        top: 192px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1080px) {
+    .toast-container {
+        top: 152px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-message {
+        animation: none;
+    }
+}
+
+/* The sticky header stays in document flow, so its responsive height needs no spacer. */
+.header {
+    position: sticky;
+    top: 0;
+}
+
+.page-wrapper {
+    padding-top: 0;
 }

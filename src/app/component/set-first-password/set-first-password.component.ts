@@ -5,33 +5,26 @@ import {
   AbstractControl,
   FormBuilder,
   FormGroup,
-  FormsModule,
   ReactiveFormsModule,
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
   MatDialogRef,
 } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ToastService } from '../../service/toast.service';
-import { Router } from '@angular/router';
 import { ConfigService } from '../../service/config.service';
+import { LanguageService } from '../../service/language.service';
+import { AuthService } from '../../service/auth.service';
 
 @Component({
   selector: 'app-set-first-password',
   standalone: true,
   imports: [
-    MatButtonModule,
     MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
   ],
   templateUrl: './set-first-password.component.html',
@@ -39,21 +32,20 @@ import { ConfigService } from '../../service/config.service';
 })
 export class SetFirstPasswordComponent {
   setPwdForm: FormGroup;
-  // changePwdForm: FormGroup;
   responseMessage: string = '';
-  successMessage: string = '';
   confirmPasswordBlurred: boolean = false;
   baseUrl: string;
-  errMsg: any;
+  saving = false;
 
   constructor(
-    private router: Router,
     public dialogRef: MatDialogRef<SetFirstPasswordComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private fb: FormBuilder,
     private http: HttpClient,
     public toastService: ToastService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    private authService: AuthService,
+    public languageService: LanguageService,
   ) {
     this.baseUrl = configService.getApiUri();
     this.dialogRef.disableClose = true;
@@ -84,6 +76,10 @@ export class SetFirstPasswordComponent {
   };
 
   onOkClick(): void {
+    if (this.saving) {
+      return;
+    }
+
     if (this.setPwdForm.valid) {
       const formValue = this.setPwdForm.getRawValue();
       const url = `${this.baseUrl}/auth/setFirstPwd`;
@@ -92,28 +88,34 @@ export class SetFirstPasswordComponent {
       };
 
       // token value
-      const token = localStorage.getItem('token');
+      const token = this.authService.getToken();
+      if (!token) {
+        this.responseMessage = this.languageService.t('passwordModal.updateFailed');
+        return;
+      }
       const headers = new HttpHeaders().set('Authorization', `Bearer ${token}`);
 
-      this.http.patch(url, body, { headers }).subscribe(
-        (response: any) => {
-          setTimeout(
-            () => this.toastService.add('The Password Set Success', 'success'),
-            3000
-          );
-          this.successMessage = response.message;
+      this.saving = true;
+      this.responseMessage = '';
+      this.http.patch(url, body, { headers }).subscribe({
+        next: (response: any) => {
+          this.saving = false;
           localStorage.setItem('newUser', 'false');
-          this.dialogRef.close(true); // Close the dialog only on success
+          this.toastService.add(response?.message || this.languageService.t('passwordModal.updated'), 'success');
+          this.dialogRef.close(true);
         },
-        (error) => {
-          console.error('Error setting password:', error);
-          if (error.error.errors) {
+        error: (error) => {
+          this.saving = false;
+          if (error.error?.errors) {
             this.responseMessage = Object.values(error.error.errors).join(', ');
           } else {
-            this.responseMessage = error.error.message;
+            this.responseMessage = error.error?.message || this.languageService.t('passwordModal.updateFailed');
           }
-        }
-      );
+        },
+      });
+    } else {
+      this.setPwdForm.markAllAsTouched();
+      this.responseMessage = this.languageService.t('passwordModal.completeForm');
     }
   }
 
@@ -129,10 +131,4 @@ export class SetFirstPasswordComponent {
     this.dialogRef.close();
   }
 
-  disableAutocomplete(elementId: string) {
-    const element = document.getElementById(elementId);
-    if (element) {
-      element.setAttribute('autocomplete', 'off');
-    }
-  }
 }

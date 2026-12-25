@@ -1,29 +1,33 @@
 <div class="dropdown-container">
-  <select (change)="onSizeElementChange($event)" [(ngModel)]="currentElementSizeOption">
-    <option value="20">Numbers of Products in page</option>
-    <option value="5">5 Products In page</option>
-    <option value="10">10 Products In page</option>
-    <option value="30">30 Products In page</option>
-    <option value="40">40 Products In page</option>
-    <option value="50">50 Products In page</option>
-    <option value="100">100 Products In page</option>
-    <option value="150">150 Products In page</option>
+  <select [attr.aria-label]="languageService.t('productManagement.productsPerPage')"
+    (change)="onSizeElementChange($event)" [(ngModel)]="currentElementSizeOption">
+    <option value="20">20 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
+    <option value="5">5 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
+    <option value="10">10 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
+    <option value="30">30 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
+    <option value="40">40 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
+    <option value="50">50 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
+    <option value="100">100 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
+    <option value="150">150 {{ languageService.t('productManagement.productsPerPageOption') }}</option>
   </select>
 
-  <select (change)="onSortChange($event)" [(ngModel)]="currentSortOption">
-    <option value="createdAtDesc" selected>Sort By: Featured Products</option>
-    <option value="createdAtAsc">Sort By: Old Products</option>
-    <option value="priceAsc">Price (Low to High)</option>
-    <option value="priceDesc">Price (High to Low)</option>
+  <select [attr.aria-label]="languageService.t('productManagement.sortProducts')"
+    (change)="onSortChange($event)" [(ngModel)]="currentSortOption">
+    <option value="createdAtDesc">{{ languageService.t('productManagement.sortFeatured') }}</option>
+    <option value="createdAtAsc">{{ languageService.t('productManagement.sortOldest') }}</option>
+    <option value="priceAsc">{{ languageService.t('productManagement.priceLowToHigh') }}</option>
+    <option value="priceDesc">{{ languageService.t('productManagement.priceHighToLow') }}</option>
   </select>
 
-  <select *ngIf="showEmailDropdown" (change)="onEmailChange($event)" [(ngModel)]="currentEmailSeller">
-    <option value="" selected>Select Products By Seller</option>
+  <select *ngIf="showEmailDropdown" [attr.aria-label]="languageService.t('productManagement.filterBySeller')"
+    (change)="onEmailChange($event)" [(ngModel)]="currentEmailSeller">
+    <option value="">{{ languageService.t('productManagement.filterBySeller') }}</option>
     <option *ngFor="let email of emailSellers" [value]="email">{{ email }}</option>
   </select>
 
-  <select *ngIf="showSubCatDropdown" (change)="onSubCatChange($event)" [(ngModel)]="currentSubCat">
-    <option value="" selected>Products By SubCategory Name</option>
+  <select *ngIf="showSubCatDropdown" [attr.aria-label]="languageService.t('productManagement.filterByCategory')"
+    (change)="onSubCatChange($event)" [(ngModel)]="currentSubCat">
+    <option value="">{{ languageService.t('productManagement.filterByCategory') }}</option>
     <option *ngFor="let subCat of subCats" [value]="subCat.name">{{ subCat.name }}</option>
   </select>
 </div>

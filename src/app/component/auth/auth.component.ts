@@ -1,11 +1,5 @@
 import { CommonModule } from '@angular/common';
-import {
-  Component,
-  ElementRef,
-  OnInit,
-  Renderer2,
-  ViewChild,
-} from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -25,7 +19,9 @@ import { ModalSendResetPasswordComponent } from '../modal-send-reset-password/mo
 import { ToastService } from '../../service/toast.service';
 import { NotificationService } from '../../service/notification.service';
 import { UserService } from '../../service/user.service';
+import { LanguageService } from '../../service/language.service';
 import { take } from 'rxjs';
+import { getPostLoginRoute } from '../../utils/auth-navigation';
 
 @Component({
   selector: 'app-auth',
@@ -42,12 +38,10 @@ import { take } from 'rxjs';
   styleUrls: ['./auth.component.css'],
 })
 export class AuthComponent implements OnInit {
-  @ViewChild('container', { static: false })
-  container!: ElementRef;
-
   registerForm: FormGroup;
   loginForm: FormGroup;
   loading: boolean = true; // Spinner visibility
+  isRegisterView = false;
   isLogin!: boolean; // Check if the user is logged in
   formErrors: any = {}; // Store form errors
   isDialogOpen: boolean = false; // Track if the modal is open
@@ -56,7 +50,6 @@ export class AuthComponent implements OnInit {
     private fb: FormBuilder,
     private authService: AuthService,
     private dialog: MatDialog,
-    private renderer: Renderer2,
     private router: Router,
     private route: ActivatedRoute,
     private oauth2Service: OAuth2Service,
@@ -64,6 +57,7 @@ export class AuthComponent implements OnInit {
     private toast: ToastService,
     private notificationService: NotificationService,
     private userService: UserService,
+    public languageService: LanguageService,
   ) {
     // Initialize forms with validation rules
     this.registerForm = this.fb.group({
@@ -107,15 +101,20 @@ export class AuthComponent implements OnInit {
 
     // ✅ 1. Redirect immediately if already logged in
     if (this.isLogin) {
-      this.router.navigateByUrl('/');
+      this.router.navigateByUrl(
+        getPostLoginRoute(
+          this.authService.getRole(),
+          this.route.snapshot.queryParamMap.get('returnUrl'),
+        ),
+      );
       return;
     }
 
     // ✅ 2. Show form based on path param (/auth/login or /auth/register)
+    // Default to 'register' if no state param (e.g., navigating to /auth)
     this.route.paramMap.subscribe((params) => {
-      const state = params.get('state');
-      if (state === 'register') this.showSignUp();
-      else this.showSignIn(); // default = login
+      const state = params.get('state') || 'register';
+      this.isRegisterView = state === 'register';
     });
 
     // ✅ 3. Read query params instantly (for token or errors)
@@ -134,7 +133,12 @@ export class AuthComponent implements OnInit {
       }
 
       this.cartService.syncCartFromLocalStorage();
-      this.router.navigateByUrl('/');
+      this.router.navigateByUrl(
+        getPostLoginRoute(
+          this.authService.getRole(),
+          this.route.snapshot.queryParamMap.get('returnUrl'),
+        ),
+      );
       return;
     }
 
@@ -152,8 +156,7 @@ export class AuthComponent implements OnInit {
         this.router.navigate(['/auth', state], { replaceUrl: true });
 
         // ✅ Also update the visible form instantly
-        if (state === 'register') this.showSignUp();
-        else this.showSignIn();
+        this.isRegisterView = state === 'register';
       }
     });
 
@@ -170,31 +173,13 @@ export class AuthComponent implements OnInit {
   // Toggle to show Sign In form
 
   showSignIn() {
-    if (this.container) {
-      this.renderer.removeClass(
-        this.container.nativeElement,
-        'right-panel-active',
-      );
-    }
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { state: 'login' },
-      queryParamsHandling: '', // reset query params
-    });
+    this.isRegisterView = false;
+    this.router.navigate(['/auth', 'login'], { queryParamsHandling: 'preserve' });
   }
 
   showSignUp() {
-    if (this.container) {
-      this.renderer.addClass(
-        this.container.nativeElement,
-        'right-panel-active',
-      );
-    }
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { state: 'register' },
-      queryParamsHandling: '',
-    });
+    this.isRegisterView = true;
+    this.router.navigate(['/auth', 'register'], { queryParamsHandling: 'preserve' });
   }
 
   // Login method
@@ -210,7 +195,12 @@ export class AuthComponent implements OnInit {
           // this.notify();
 
           // then navigate
-          this.router.navigate(['/']);
+          this.router.navigateByUrl(
+            getPostLoginRoute(
+              this.authService.getRole(),
+              this.route.snapshot.queryParamMap.get('returnUrl'),
+            ),
+          );
 
           this.toast.add('Your Login Success Have a Nice Time', 'success');
         },
@@ -236,7 +226,12 @@ export class AuthComponent implements OnInit {
         .subscribe(
           (response) => {
             this.authService.saveToken(response.token);
-            this.router.navigate(['/']);
+            this.router.navigateByUrl(
+              getPostLoginRoute(
+                this.authService.getRole(),
+                this.route.snapshot.queryParamMap.get('returnUrl'),
+              ),
+            );
             this.cartService.syncCartFromLocalStorage();
             this.cartService.clearCart();
             this.toast.add(
@@ -250,12 +245,26 @@ export class AuthComponent implements OnInit {
   }
 
   handleError(error: any) {
-    if (error.status === 400 && error.error.violations) {
-      this.displayServerErrors(error.error.violations);
-    } else {
-      const msg = Object.values(error.error.errors).join(', ');
-      this.showErrorDialog(msg);
+    const response = error?.error;
+    if (error?.status === 400 && Array.isArray(response?.violations)) {
+      this.displayServerErrors(response.violations);
+      return;
     }
+
+    const errors = response?.errors;
+    const validationMessage = errors && typeof errors === 'object'
+      ? Object.values(errors)
+        .map((value) => Array.isArray(value) ? value.join(', ') : value)
+        .filter((value) => typeof value === 'string')
+        .join(', ')
+      : '';
+    const serverMessage = typeof response?.message === 'string' ? response.message : '';
+    const isInvalidCredentials = /^(invalid credentials|bad credentials)$/i.test(serverMessage.trim());
+    const message = isInvalidCredentials
+      ? this.languageService.t('auth.invalidCredentials')
+      : validationMessage || serverMessage || this.languageService.t('auth.requestFailed');
+
+    this.showErrorDialog(message);
   }
 
   displayServerErrors(violations: any) {
@@ -278,10 +287,10 @@ export class AuthComponent implements OnInit {
 
     this.isDialogOpen = true;
     const dialogRef = this.dialog.open(ModalSendResetPasswordComponent, {
-      width: '350px',
-      height: '270px',
+      width: '480px',
+      maxWidth: 'calc(100vw - 24px)',
       data: { name: 'Send Reset Password' },
-      panelClass: 'custom-dialog-container',
+      panelClass: 'password-dialog-panel',
     });
 
     dialogRef.afterClosed().subscribe(() => {

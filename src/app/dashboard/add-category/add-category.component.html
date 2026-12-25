@@ -1,62 +1,68 @@
-<div class="modal-header">
-    <h4 *ngIf="!cat" class="modal-title">Add New Category</h4>
-    <h4 *ngIf="cat" class="modal-title">Update Category</h4>
-    <button class="btn btn-close bg-danger text-light" style="margin-right: 5px;" (click)="close()"></button>
-</div>
+<div class="catalog-modal" [attr.data-mode]="themeService.mode"
+    [style.--theme-accent]="themeService.accentColor" [style.--theme-gradient]="themeService.gradient">
+    <header class="modal-header">
+        <div class="modal-heading">
+            <span class="modal-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span>
+            <div>
+                <p class="modal-eyebrow">Catalog management</p>
+                <h4 class="modal-title">{{ cat ? 'Update Category' : 'Add New Category' }}</h4>
+            </div>
+        </div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="close()">
+            <i class="fa fa-times" aria-hidden="true"></i>
+        </button>
+    </header>
 
-<div class="modal-body">
     <form [formGroup]="categoryForm" (ngSubmit)="onSubmit()" enctype="multipart/form-data" class="category-form">
-        <div class="row justify-content-center">
-            <!-- Category Title -->
-            <div class="col-12 col-md-6">
-                <div class="form-group">
-                    <input placeholder="Enter Category Title" id="categoryTitle" formControlName="categoryTitle"
-                        type="text"
-                        [ngClass]="{'is-invalid': categoryForm.get('categoryTitle')?.invalid && (categoryForm.get('categoryTitle')?.touched || categoryForm.get('categoryTitle')?.dirty)}"
-                        class="form-control" />
-                    <div *ngIf="formErrors['categoryTitle']" class="text-danger">
-                        {{ formErrors['categoryTitle'] }}
-                    </div>
-                    <div *ngIf="errMsg" class="text-danger">
-                        {{ errMsg }}
-                    </div>
+        <div class="modal-body">
+            <div class="form-field">
+                <label for="categoryTitle">Category name</label>
+                <input dir="auto" id="categoryTitle" formControlName="categoryTitle" type="text"
+                    placeholder="Enter category name" autocomplete="off"
+                    [attr.aria-invalid]="categoryForm.get('categoryTitle')?.invalid && (categoryForm.get('categoryTitle')?.touched || categoryForm.get('categoryTitle')?.dirty)"
+                    [ngClass]="{'is-invalid': categoryForm.get('categoryTitle')?.invalid && (categoryForm.get('categoryTitle')?.touched || categoryForm.get('categoryTitle')?.dirty)}"
+                    class="catalog-input">
+                <div *ngIf="formErrors['categoryTitle']" class="field-error" role="alert">
+                    <i class="fa fa-exclamation-circle" aria-hidden="true"></i>{{ formErrors['categoryTitle'] }}
+                </div>
+                <div *ngIf="errMsg" class="field-error" role="alert">
+                    <i class="fa fa-exclamation-circle" aria-hidden="true"></i>{{ errMsg }}
                 </div>
             </div>
-        </div>
-        <!-- Category Description -->
-        <div class="row justify-content-center mt-2">
-            <div class="col-12 col-md-6">
-                <div class="form-group">
-                    <textarea placeholder="Enter Category Description" id="description" formControlName="description"
-                        rows="3"
-                        [ngClass]="{'is-invalid': categoryForm.get('description')?.invalid && (categoryForm.get('description')?.touched || categoryForm.get('description')?.dirty)}"
-                        class="form-control"></textarea>
-                    <div *ngIf="formErrors['description']" class="text-danger">
-                        {{ formErrors['description'] }}
-                    </div>
+
+            <div class="form-field">
+                <label for="description">Description</label>
+                <textarea dir="auto" id="description" formControlName="description" rows="4"
+                    placeholder="Describe this category"
+                    [attr.aria-invalid]="categoryForm.get('description')?.invalid && (categoryForm.get('description')?.touched || categoryForm.get('description')?.dirty)"
+                    [ngClass]="{'is-invalid': categoryForm.get('description')?.invalid && (categoryForm.get('description')?.touched || categoryForm.get('description')?.dirty)}"
+                    class="catalog-input"></textarea>
+                <div *ngIf="formErrors['description']" class="field-error" role="alert">
+                    <i class="fa fa-exclamation-circle" aria-hidden="true"></i>{{ formErrors['description'] }}
                 </div>
             </div>
-        </div>
-        <!-- Category Image -->
-        <div *ngIf="!cat" class="row justify-content-center mt-2">
-            <div class="col-12 col-md-6">
-                <div class="form-group">
-                    <input id="image" type="file" (change)="onFileChange($event)" class="form-control-file" />
-                    <div *ngIf="formErrors['image']" class="text-danger">
-                        {{ formErrors['image'] }}
-                    </div>
-                </div>
+
+            <div *ngIf="!cat" class="form-field">
+                <label for="image">Category image</label>
+                <label for="image" class="file-upload">
+                    <span class="file-icon"><i class="fa fa-cloud-upload" aria-hidden="true"></i></span>
+                    <span class="file-copy">
+                        <strong>{{ selectedFile?.name || 'Choose an image to upload' }}</strong>
+                        <small>JPG, PNG or WebP</small>
+                    </span>
+                    <span class="file-action">Browse</span>
+                </label>
+                <input id="image" type="file" accept="image/*" (change)="onFileChange($event)" class="file-input">
+                <div *ngIf="formErrors['image']" class="field-error" role="alert">{{ formErrors['image'] }}</div>
             </div>
         </div>
 
-        <!-- Submit Button -->
-        <div class="row justify-content-center">
-            <div class="col-12 col-md-6">
-                <button *ngIf="!cat" type="submit" [disabled]="categoryForm.invalid"
-                    class="btn btn1 btn-primary w-100">Add Category</button>
-                <button *ngIf="cat" type="submit" [disabled]="categoryForm.invalid"
-                    class="btn btn1 btn-primary w-100">Update Category</button>
-            </div>
-        </div>
+        <footer class="modal-actions">
+            <button type="button" class="modal-secondary-button" (click)="close()">Cancel</button>
+            <button type="submit" class="modal-primary-button" [disabled]="categoryForm.invalid">
+                <i class="fa" [ngClass]="cat ? 'fa-save' : 'fa-plus'" aria-hidden="true"></i>
+                {{ cat ? 'Update Category' : 'Add Category' }}
+            </button>
+        </footer>
     </form>
 </div>

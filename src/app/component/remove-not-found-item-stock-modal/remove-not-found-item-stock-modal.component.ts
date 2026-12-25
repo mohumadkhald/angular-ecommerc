@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Component, Input } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { ToastService } from '../../service/toast.service';
 import { ConfigService } from '../../service/config.service';
+import { AuthService } from '../../service/auth.service';
+import { LanguageService } from '../../service/language.service';
 
 @Component({
   selector: 'app-remove-not-found-item-stock-modal',
@@ -13,89 +15,101 @@ import { ConfigService } from '../../service/config.service';
   styleUrl: './remove-not-found-item-stock-modal.component.css',
 })
 export class RemoveNotFoundItemStockModalComponent {
-  @Input() productIssues!: any[];
-  @Input() cartItemsWithIssues!: any[];
+  @Input() productIssues: any[] = [];
+  @Input() cartItemsWithIssues: any[] = [];
   @Input() paymentInfo!: any;
   @Input() address!: any;
-  @Input() numItems!: any;
+  @Input() couponCode: string | null = null;
+  @Input() numItems = 0;
+  isSubmitting = false;
   baseUrl: any;
 
   constructor(
     public activeModal: NgbActiveModal,
     private http: HttpClient,
     private toastService: ToastService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    private authService: AuthService,
+    public languageService: LanguageService,
   ) {
     this.baseUrl = configService.getApiUri();
   }
-ngOnInit() {
-  // Merge product info into each issue
-  this.productIssues = this.productIssues.map(issue => {
-    const product = this.cartItemsWithIssues.find(item => item.productTitle === issue.title);
-    return {
-      ...issue,
-      product: product ? product : null
-    };
-  });
-}
+
+  getProductForIssue(issue: any): any | null {
+    const items = this.cartItemsWithIssues ?? [];
+    if (issue.productId !== undefined && issue.productId !== null) {
+      const productId = Number(issue.productId);
+      const size = String(issue.size ?? '').toLowerCase();
+      const color = String(issue.color ?? '').toLowerCase();
+      return items.find(item =>
+        Number(item.ProductId ?? item.productId) === productId
+        && (!size || String(item.size ?? '').toLowerCase() === size)
+        && (!color || String(item.color ?? '').toLowerCase() === color)
+      ) ?? null;
+    }
+
+    return items.find(item => item.productTitle === issue.title) ?? null;
+  }
+
+  get canOrderWithAvailableStock(): boolean {
+    return this.numItems > (this.cartItemsWithIssues?.length ?? 0)
+      || (this.productIssues ?? []).some(issue => Number(issue.availableQuantity) > 0);
+  }
+
+  get canOrderWithoutUnavailableItems(): boolean {
+    return this.numItems > (this.cartItemsWithIssues?.length ?? 0);
+  }
+
+  isOutOfStock(issue: any): boolean {
+    return Number(issue.availableQuantity) <= 0;
+  }
 
   close() {
-    this.activeModal.close();
+    if (!this.isSubmitting) {
+      this.activeModal.close();
+    }
   }
 
   removeItems() {
-    const order = {
-      status: 'PENDING',
-      paymentInfo: this.paymentInfo,
-      address: this.address,
-      orderDate: new Date().toISOString(),
-      deliveryDate: null,
-    };
-
-    this.http
-      .post(`${this.baseUrl}/orders?removeNotFoundStock=true`, order)
-      .subscribe(
-        (response) => {
-          this.toastService.add(
-            'Order resubmitted successfully with unavailable items removed.', 'success'
-          );
-          this.close();
-        },
-        (error) => {
-          console.log('Error resubmitting order', error);
-          this.toastService.add(
-            'Error resubmitting order.' + error.error.message, 'error'
-          );
-          this.close();
-        }
-      );
+    this.submitOrder('removeNotFoundStock', 'orderWithoutUnavailableSuccess');
   }
 
   takeAvailable() {
+    this.submitOrder('take', 'orderAvailableStockSuccess');
+  }
+
+  private submitOrder(parameter: 'removeNotFoundStock' | 'take', successMessage: string): void {
+    if (this.isSubmitting) {
+      return;
+    }
+
     const order = {
-      status: 'PENDING',
       paymentInfo: this.paymentInfo,
       address: this.address,
-      orderDate: new Date().toISOString(),
-      deliveryDate: null,
+      couponCode: this.couponCode,
     };
+    const token = this.authService.getToken();
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    });
+    const params = new HttpParams().set(parameter, 'true');
+    this.isSubmitting = true;
 
     this.http
-      .post(`${this.baseUrl}/orders?take=true`, order)
-      .subscribe(
-        (response) => {
-          this.toastService.add(
-            'Order resubmitted successfully with unavailable items removed.', 'success'
-          );
-          this.close();
+      .post(`${this.baseUrl}/orders`, order, { headers, params })
+      .subscribe({
+        next: () => {
+          this.toastService.add(this.languageService.t(`cartStock.${successMessage}`), 'success');
+          this.activeModal.close(true);
         },
-        (error) => {
-          console.log('Error resubmitting order', error);
+        error: (error) => {
+          this.isSubmitting = false;
           this.toastService.add(
-            'Error resubmitting order.' + error.error.message, 'error'
+            error?.error?.message || this.languageService.t('cartStock.orderFailed'),
+            'error',
           );
-          this.close();
-        }
-      );
+        },
+      });
   }
 }

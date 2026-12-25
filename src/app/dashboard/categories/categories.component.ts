@@ -1,70 +1,87 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { CategoriesService } from '../../dashboard-service/categories.service';
+import { SubCategoriesService } from '../../dashboard-service/sub-categories.service';
 import { AuthService } from '../../service/auth.service';
-import { Router } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ToastService } from '../../service/toast.service';
-import { DashboardComponent } from '../dashboard.component';
+import { LanguageService } from '../../service/language.service';
 import { CommonModule } from '@angular/common';
 import { AddCategoryComponent } from '../add-category/add-category.component';
 import { CategoryUpdateService } from '../../dashboard-service/category-update.service';
-import { ProductListComponent } from '../../component/product-list/product-list.component';
-import { CategoryService } from '../../service/category.service';
-import { SidebarComponent } from '../sidebar/sidebar.component';
-import { MatProgressSpinner } from "@angular/material/progress-spinner";
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { catchError, forkJoin, of } from 'rxjs';
 
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [CommonModule, SidebarComponent, MatProgressSpinner],
+  imports: [CommonModule, MatProgressSpinner],
   templateUrl: './categories.component.html',
   styleUrl: './categories.component.css',
 })
 export class CategoriesComponent implements OnInit {
   categories: any[] = [];
-  token: any;
   subCategoryCounts: { [key: string]: number } = {};
-  /* -------- Pagination -------- */
   currentPage = 1;
-  pageSize = 5; // rows per page
-  totalPages = 0;
-  loading: boolean = true;
+  readonly pageSize = 8;
+  loading = true;
+  hasError = false;
+  searchTerm = '';
 
   constructor(
-    private router: Router,
     private categoryService: CategoriesService,
+    private subCategoryService: SubCategoriesService,
     private authService: AuthService,
     private modalService: NgbModal,
     public toastService: ToastService,
-    private dashboardComponent: DashboardComponent,
-    private catService: CategoryService,
+    public languageService: LanguageService,
     private categoryUpdateService: CategoryUpdateService
   ) {}
 
   ngOnInit(): void {
-    this.token = this.authService.getToken();
     this.getAllCategories();
   }
 
-  getAllCategories(): void {
-    this.categoryService.getAllCategories().subscribe((data) => {
-      this.categories = data;
-      this.totalPages = Math.ceil(this.categories.length / this.pageSize);
-      this.currentPage = 1;
-      this.loading = false;
+  getAllCategories(refresh = false): void {
+    this.loading = this.categories.length === 0;
+    this.hasError = false;
+    const categories$ = refresh
+      ? this.categoryService.refreshCategories()
+      : this.categoryService.getAllCategories();
+
+    forkJoin({
+      categories: categories$,
+      subCategories: this.subCategoryService.getAllSubCategories().pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ categories, subCategories }) => {
+        this.categories = categories || [];
+        this.subCategoryCounts = (subCategories || []).reduce((counts: { [key: string]: number }, item: any) => {
+          const categoryId = String(item.categoryId);
+          counts[categoryId] = (counts[categoryId] || 0) + 1;
+          return counts;
+        }, {});
+        this.currentPage = Math.min(this.currentPage, Math.max(1, this.totalPages));
+        this.loading = false;
+      },
+      error: () => {
+        this.hasError = true;
+        this.loading = false;
+      },
     });
   }
 
   deleteCategory(catId: number): void {
-    if (confirm('Are you sure you want to delete this Category?')) {
+    if (confirm(this.languageService.t('catalogAdmin.confirmDeleteCategory'))) {
       this.categoryService.deleteCategory(catId).subscribe(
-        (data) => {
+        () => {
           this.categories = this.categories.filter(
             (category) => category.categoryId !== catId
           );
+          this.currentPage = Math.min(this.currentPage, Math.max(1, this.totalPages));
+          this.toastService.add(this.languageService.t('catalogAdmin.categoryDeleted'), 'success');
           this.categoryUpdateService.notifyCategoryUpdate();
+          this.getAllCategories(true);
         },
-        (error) => {}
+        () => this.toastService.add(this.languageService.t('catalogAdmin.actionFailed'), 'error')
       );
     }
   }
@@ -73,15 +90,13 @@ export class CategoriesComponent implements OnInit {
     const modalRef = this.modalService.open(AddCategoryComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'catalog-form-modal',
     });
 
     modalRef.componentInstance.categoryAdded.subscribe(() => {
-      this.toastService.add('Category Added successfully', 'success');
-      // Emit update event once
+      this.toastService.add(this.languageService.t('catalogAdmin.categoryAdded'), 'success');
       this.categoryUpdateService.notifyCategoryUpdate();
-      this.categoryService.refreshCategories().subscribe((updated) => {
-        this.categories = updated;
-      }); // Refresh category cache
+      this.getAllCategories(true);
     });
 
     modalRef.result.then(
@@ -94,16 +109,14 @@ export class CategoriesComponent implements OnInit {
     const modalRef = this.modalService.open(AddCategoryComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'catalog-form-modal',
     });
     modalRef.componentInstance.cat = cat;
     modalRef.result;
     modalRef.componentInstance.categoryAdded.subscribe(() => {
-      this.getAllCategories(); // Refresh the categories list
-      this.toastService.add('Category Updated successfully', 'success');
-      this.categoryUpdateService.notifyCategoryUpdate(); // Notify about the category update
-      this.categoryService.refreshCategories().subscribe((updated) => {
-        this.categories = updated;
-      }); // Refresh category cache
+      this.toastService.add(this.languageService.t('catalogAdmin.categoryUpdated'), 'success');
+      this.categoryUpdateService.notifyCategoryUpdate();
+      this.getAllCategories(true);
     });
 
     modalRef.result.then(
@@ -112,28 +125,28 @@ export class CategoriesComponent implements OnInit {
     );
   }
 
-  getCountOfSubCats(categoryTitle: string): number {
-    return this.subCategoryCounts[categoryTitle] || 0;
+  getCountOfSubCats(categoryId: number): number {
+    return this.subCategoryCounts[String(categoryId)] || 0;
   }
   auth(): boolean {
     return this.authService.isLoggedIn();
   }
 
   showChangeImageButton = false;
-  currentCat = '';
+  currentCat: any;
 
   @ViewChild('fileInput')
   fileInput!: ElementRef;
   triggerFileInput(c: any) {
-    this.fileInput.nativeElement.click();
     this.currentCat = c;
+    this.fileInput.nativeElement.click();
   }
 
   onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      const file = input.files[0];
-
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
       this.uploadImage(file, this.currentCat);
     }
   }
@@ -142,24 +155,42 @@ export class CategoriesComponent implements OnInit {
       .changePhoto(category.categoryTitle, file, category.img)
       .subscribe(
         (response) => {
-          this.toastService.add(
-            'Category Image Updated Successfully',
-            'success'
-          );
-          this.categoryService.refreshCategories().subscribe((updated) => {
-            this.categories = updated;
-          }); // Refresh category cache
+          if (response === null) {
+            this.toastService.add(this.languageService.t('catalogAdmin.imageUpdateFailed'), 'error');
+            return;
+          }
+          this.toastService.add(this.languageService.t('catalogAdmin.imageUpdated'), 'success');
+          this.getAllCategories(true);
         },
         (error) => {
-          this.toastService.add('Failed to update Category Image', 'error');
+          this.toastService.add(this.languageService.t('catalogAdmin.imageUpdateFailed'), 'error');
         }
       );
   }
 
-  /* -------- Pagination Helpers -------- */
+  get filteredCategories(): any[] {
+    const query = this.searchTerm.trim().toLocaleLowerCase();
+    return query
+      ? this.categories.filter((category) => String(category.categoryTitle || '').toLocaleLowerCase().includes(query))
+      : this.categories;
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.filteredCategories.length / this.pageSize);
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from({ length: this.totalPages }, (_, index) => index + 1);
+  }
+
   get paginatedCategories(): any[] {
     const start = (this.currentPage - 1) * this.pageSize;
-    return this.categories.slice(start, start + this.pageSize);
+    return this.filteredCategories.slice(start, start + this.pageSize);
+  }
+
+  onSearch(value: string): void {
+    this.searchTerm = value;
+    this.currentPage = 1;
   }
 
   changePage(page: number): void {

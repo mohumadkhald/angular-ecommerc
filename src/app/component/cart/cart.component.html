@@ -1,13 +1,84 @@
 <div *ngIf="loading" style="margin: 30vh 50vw" class="spinner-container">
   <mat-spinner></mat-spinner>
-  <div style="width: 200px; margin-top: 20px;" class="spinner-message">Loading, please wait...</div>
+  <div style="width: 200px; margin-top: 20px;" class="spinner-message">{{ languageService.t('common.loading') }}</div>
 </div>
 <!-- cart.component.html -->
-<section *ngIf="!loading" class="h-100 h-custom mt-1" style="background-color: #eee;">
+<section *ngIf="!loading" class="h-100 h-custom mt-1 cart-page">
+    <ng-template #savedAddressOptions>
+        <section *ngIf="auth()" class="checkout-saved-addresses">
+            <h6>{{ languageService.t('header.chooseAddress') }}</h6>
+            <p *ngIf="savedAddressesLoading" class="saved-address-message" role="status">
+                {{ languageService.t('common.loading') }}
+            </p>
+            <div *ngIf="savedAddressesLoadError" class="saved-address-message saved-address-error" role="alert">
+                <span>{{ languageService.t('header.addressLoadFailed') }}</span>
+                <button type="button" (click)="loadSavedAddresses()">
+                    {{ languageService.t('header.retry') }}
+                </button>
+            </div>
+            <p *ngIf="!savedAddressesLoading && !savedAddressesLoadError && savedAddresses.length === 0"
+                class="saved-address-message">
+                {{ languageService.t('header.noSavedAddresses') }}
+            </p>
+            <div *ngIf="savedAddresses.length > 0" class="saved-address-select-row">
+                <button type="button" class="saved-address-picker-trigger"
+                    [disabled]="deletingAddressId !== null"
+                    [attr.aria-label]="languageService.t('header.chooseAddress')"
+                    (click)="openAddressSelectionModal()">
+                    <span *ngIf="selectedSavedAddress; else chooseAddressPrompt">
+                        <strong>{{ selectedSavedAddress.fullAddress }}</strong>
+                        <small>{{ selectedSavedAddress.city }}<ng-container *ngIf="selectedSavedAddress.postalCode"> · {{ selectedSavedAddress.postalCode }}</ng-container></small>
+                    </span>
+                    <ng-template #chooseAddressPrompt>{{ languageService.t('header.chooseAddress') }}</ng-template>
+                    <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+            </div>
+        </section>
+    </ng-template>
+    <div *ngIf="showAddressSelectionModal" class="address-picker-backdrop"
+        (click)="closeAddressSelectionModal()">
+        <section class="address-picker-modal" role="dialog" aria-modal="true"
+            [attr.aria-label]="languageService.t('header.chooseAddress')"
+            (click)="$event.stopPropagation()" (keydown.escape)="closeAddressSelectionModal()">
+            <header class="address-picker-header">
+                <h3>{{ languageService.t('header.chooseAddress') }}</h3>
+                <button type="button" class="address-picker-close"
+                    [attr.aria-label]="languageService.t('common.cancel')"
+                    (click)="closeAddressSelectionModal()">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="address-picker-list">
+                <div *ngFor="let address of savedAddresses" class="address-picker-row">
+                    <button type="button" class="address-picker-option"
+                        [class.selected]="selectedSavedAddress?.addressId === address.addressId"
+                        (click)="chooseSavedAddress(address)">
+                        <i class="fa-solid fa-location-dot address-picker-location" aria-hidden="true"></i>
+                        <span>
+                            <strong>{{ address.fullAddress }}</strong>
+                            <small>{{ address.city }}<ng-container *ngIf="address.postalCode"> · {{ address.postalCode }}</ng-container></small>
+                        </span>
+                        <i *ngIf="selectedSavedAddress?.addressId === address.addressId"
+                            class="fa-solid fa-check address-picker-selected-icon" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="address-picker-delete"
+                        [disabled]="deletingAddressId !== null"
+                        [attr.aria-label]="languageService.t(deletingAddressId === address.addressId ? 'header.deletingAddress' : 'header.deleteAddress')"
+                        [title]="languageService.t(deletingAddressId === address.addressId ? 'header.deletingAddress' : 'header.deleteAddress')"
+                        (click)="deleteSavedAddress(address)">
+                        <i [class]="deletingAddressId === address.addressId ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-trash'" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <p *ngIf="savedAddresses.length === 0" class="address-picker-empty">
+                    {{ languageService.t('header.noSavedAddresses') }}
+                </p>
+            </div>
+        </section>
+    </div>
     <div class="container h-100">
         <div class="row d-flex h-100">
             <div class="col">
-                <div class="card">
+                <div class="card cart-shell">
                     <div class="card-body p-4">
                         <div class="row">
 
@@ -17,22 +88,22 @@
                                 <!-- LEFT: CART ITEMS -->
                                 <div class="col-lg-7">
 
-                                    <h5 class="mb-3">
-                                        <a href="#!" class="text-body">
-                                            <i class="fas fa-long-arrow-alt-left me-2"></i> Continue shopping
+                                    <div class="cart-header">
+                                        <h1 class="cart-page-title">{{ languageService.t('cart.title') }}</h1>
+                                        <a href="#!" class="cart-continue-link">
+                                            <i class="fas fa-long-arrow-alt-left" aria-hidden="true"></i>
+                                            {{ languageService.t('cart.continueShopping') }}
                                         </a>
-                                    </h5>
-                                    <hr>
+                                    </div>
 
                                     <!-- EMPTY ITEM ACTIONS -->
                                     <div class="empty-item">
                                         <div class="btn btn-danger">
                                             <p class="mb item-count" style="margin:0;">
-                                                You Have {{ count$ | async }} Items
+                                                {{ languageService.tWithParams('cart.youHaveItems', { count: count.toString() }) }}
                                             </p>
                                         </div>
-                                        <button class="btn btn-danger" (click)="clearCart()">Clear
-                                            Cart</button>
+                                        <button class="btn btn-danger" (click)="clearCart()">{{ languageService.t('cart.clearCart') }}</button>
                                     </div>
 
                                     <!-- AUTH CART -->
@@ -48,14 +119,22 @@
                                                     <div class="cart-right">
                                                         <h3 class="cart-title">{{ item.productTitle | capitalize }}</h3>
                                                         <p class="cart-spec" *ngIf="item.size != 'NO_SIZE'">
-                                                            Size: {{ item.size }} | Color: {{ item.color }}
+                                                            {{ languageService.t('cart.size') }}: {{ item.size }} | {{ languageService.t('cart.color') }}: {{ item.color }}
                                                         </p>
                                                         <p class="cart-spec-discount" *ngIf="item.discount > 0">
-                                                            {{ item.discount }}% OFF
+                                                            {{ item.discount }}% {{ languageService.t('cart.off') }}
                                                         </p>
-                                                        <p class="cart-price">Price: {{ item.price | currency }}</p>
-                                                        <p class="cart-price">Total: {{ item.totalPriceDiscounted |
-                                                            currency }}</p>
+                                                        <p class="cart-price cart-price-unit">
+                                                            {{ languageService.t('cart.unitPrice') }}:
+                                                            <span>{{ item.price | currency }}</span>
+                                                        </p>
+                                                        <p class="cart-price">
+                                                            {{ languageService.t('cart.subtotal') }}:
+                                                            <span [class.cart-price-original]="item.discount > 0">{{ item.price * item.quantity | currency }}</span>
+                                                        </p>
+                                                        <p class="cart-price cart-price-after-discount" *ngIf="item.discount > 0">
+                                                            {{ languageService.t('cart.priceAfterDiscount') }}: {{ item.totalPriceDiscounted | currency }}
+                                                        </p>
 
                                                         <div class="cart-qty">
                                                             <button class="btn btn-sm btn-primary"
@@ -67,7 +146,7 @@
 
                                                         <button class="btn btn-sm btn-danger w-100 mt-2"
                                                             (click)="removeItem(item)">
-                                                            Remove
+                                                            {{ languageService.t('cart.remove') }}
                                                         </button>
                                                     </div>
 
@@ -91,19 +170,23 @@
                                                         <h3 class="cart-title">{{ item.product.title | capitalize }}
                                                         </h3>
                                                         <p class="cart-spec" *ngIf="item.product.size != 'NO_SIZE'">
-                                                            Size: {{ item.product.size }} | Color: {{ item.product.color
+                                                            {{ languageService.t('cart.size') }}: {{ item.product.size }} | {{ languageService.t('cart.color') }}: {{ item.product.color
                                                             }}
                                                         </p>
                                                         <p class="cart-spec-discount" *ngIf="item.product.discount > 0">
-                                                            {{ item.product.discount }}% OFF
+                                                            {{ item.product.discount }}% {{ languageService.t('cart.off') }}
                                                         </p>
-                                                        <p class="cart-price">{{ item.product.price | currency }}</p>
-                                                        <p class="cart-price" *ngIf="item.product.discount > 0">
-                                                            Price After Discount: {{
-                                                            (item.product.price - (item.product.price *
-                                                            item.product.discount / 100))
-                                                            | currency
-                                                            }}
+                                                        <p class="cart-price cart-price-unit">
+                                                            {{ languageService.t('cart.unitPrice') }}:
+                                                            <span>{{ item.product.price | currency }}</span>
+                                                        </p>
+                                                        <p class="cart-price">
+                                                            {{ languageService.t('cart.subtotal') }}:
+                                                            <span [class.cart-price-original]="item.product.discount > 0">{{ item.product.price * item.product.quantity | currency }}</span>
+                                                        </p>
+                                                        <p class="cart-price cart-price-after-discount" *ngIf="item.product.discount > 0">
+                                                            {{ languageService.t('cart.priceAfterDiscount') }}:
+                                                            {{ (item.product.price - (item.product.price * item.product.discount / 100)) * item.product.quantity | currency }}
                                                         </p>
 
                                                         <div class="cart-qty">
@@ -116,7 +199,7 @@
 
                                                         <button class="btn btn-sm btn-danger w-100 mt-2"
                                                             (click)="removeFromCart(item.product)">
-                                                            Remove
+                                                            {{ languageService.t('cart.remove') }}
                                                         </button>
                                                     </div>
 
@@ -127,7 +210,7 @@
 
                                     <!-- MOBILE CHECKOUT BUTTON -->
                                     <button class="btn btn-success w-100 mt-3 d-lg-none" (click)="openCheckoutModal()">
-                                        Checkout
+                                        {{ languageService.t('cart.checkout') }}
                                     </button>
 
                                 </div>
@@ -136,20 +219,20 @@
                                 <div class="col-lg-5 d-none d-lg-block checkout-fixed-wrapper">
                                     <div class="card bg-primary text-white rounded-3 checkout-fixed-card">
                                         <div class="card-body">
-                                            <h5 class="mb-3">Checkout</h5>
+                                            <h5 class="mb-3">{{ languageService.t('cart.checkoutTitle') }}</h5>
+                                            <ng-container *ngTemplateOutlet="savedAddressOptions"></ng-container>
                                             <form [formGroup]="paymentForm" class="mt-4">
                                                 <div class="form-group">
-                                                    <label class="form-label" for="cardHolderName">Card Holder
-                                                        Name</label>
-                                                    <input type="text" formControlName="cardHolderName"
-                                                        class="form-control" placeholder="John Doe" required />
+                                                    <label class="form-label" for="cardHolderName">{{ languageService.t('cart.cardHolderName') }}</label>
+                                                    <input type="text" dir="auto" formControlName="cardHolderName"
+                                                        class="form-control" [placeholder]="languageService.t('cart.cardHolderName')" required />
                                                     <div class="text-light bg-danger m-2"
                                                         *ngIf="paymentForm.get('cardHolderName')?.invalid && (paymentForm.get('cardHolderName')?.touched || paymentForm.get('cardHolderName')?.dirty)">
-                                                        Card Holder Name is required.
+                                                        {{ languageService.t('cart.cardHolderNameError') }}
                                                     </div>
                                                 </div>
                                                 <div class="form-group">
-                                                    <label class="form-label" for="cardNumber">Card Number</label>
+                                                    <label class="form-label" for="cardNumber">{{ languageService.t('cart.cardNumber') }}</label>
                                                     <input type="text" formControlName="cardNumber" class="form-control"
                                                         placeholder="1234-5678-9012-3456"
                                                         (input)="onCardNumberInput($event)" maxlength="23" required />
@@ -158,93 +241,106 @@
                                                         *ngIf="paymentForm.get('cardNumber')?.invalid && (paymentForm.get('cardNumber')?.touched || paymentForm.get('cardNumber')?.dirty)">
                                                         <ng-container
                                                             *ngIf="paymentForm.get('cardNumber')?.errors?.['required']">
-                                                            Card Number is required.
+                                                            {{ languageService.t('cart.cardNumberRequired') }}
                                                         </ng-container>
                                                         <ng-container
                                                             *ngIf="paymentForm.get('cardNumber')?.errors?.['pattern']">
-                                                            Card Number must be 13-19 digits.
+                                                            {{ languageService.t('cart.cardNumberPattern') }}
                                                         </ng-container>
                                                         <ng-container
                                                             *ngIf="!paymentForm.get('cardNumber')?.errors?.['pattern'] && paymentForm.get('cardNumber')?.errors?.['invalidCard']">
-                                                            Card Number is invalid. Please check and try again.
+                                                            {{ languageService.t('cart.cardNumberInvalid') }}
                                                         </ng-container>
                                                         <ng-container
                                                             *ngIf="paymentForm.get('cardNumber')?.errors?.['invalidVendor']">
-                                                            Card vendor not recognized. Please check the card number.
+                                                            {{ languageService.t('cart.cardVendorInvalid') }}
                                                         </ng-container>
                                                     </div>
                                                 </div>
 
 
 
-                                                <div class="form-group">
-                                                    <label class="form-label" for="typeExp">Expiration</label>
-                                                    <input type="text" id="typeExp" formControlName="expirationDate"
-                                                        class="form-control" placeholder="MM/YY" maxlength="5"
-                                                        (input)="onExpInput($event)" />
-
-
-                                                    <div *ngIf="paymentForm.get('expirationDate')?.touched && paymentForm.get('expirationDate')?.invalid"
-                                                        class="text-light bg-danger m-2">
-                                                        <div
-                                                            *ngIf="paymentForm.get('expirationDate')?.errors?.['required']">
-                                                            Expiration Date is required.
-                                                        </div>
-                                                        <div
-                                                            *ngIf="paymentForm.get('expirationDate')?.errors?.['invalidFormat']">
-                                                            Expiration Date must be in MM/YY format.
-                                                        </div>
-                                                        <div
-                                                            *ngIf="paymentForm.get('expirationDate')?.errors?.['expired']">
-                                                            Expiration Date must be present or future month.
+                                                <div class="card-security-fields">
+                                                    <div class="form-group">
+                                                        <label class="form-label" for="typeExp">{{ languageService.t('cart.expiration') }}</label>
+                                                        <input type="text" id="typeExp" formControlName="expirationDate" class="form-control"
+                                                            placeholder="MM/YY" maxlength="5" (input)="onExpInput($event)" />
+                                                        <div *ngIf="paymentForm.get('expirationDate')?.touched && paymentForm.get('expirationDate')?.invalid"
+                                                            class="text-light bg-danger m-2">
+                                                            <div *ngIf="paymentForm.get('expirationDate')?.errors?.['required']">
+                                                                {{ languageService.t('cart.expirationRequired') }}
+                                                            </div>
+                                                            <div *ngIf="paymentForm.get('expirationDate')?.errors?.['invalidFormat']">
+                                                                {{ languageService.t('cart.expirationFormat') }}
+                                                            </div>
+                                                            <div *ngIf="paymentForm.get('expirationDate')?.errors?.['expired']">
+                                                                {{ languageService.t('cart.expirationExpired') }}
+                                                            </div>
                                                         </div>
                                                     </div>
-
-                                                </div>
-
-                                                <div class="form-group">
-                                                    <label class="form-label" for="cvv">CVV</label>
-                                                    <input type="text" formControlName="cvv" class="form-control"
-                                                        placeholder="123" required />
-                                                    <div class="text-light bg-danger m-2"
-                                                        *ngIf="paymentForm.get('cvv')?.invalid && (paymentForm.get('cvv')?.touched || paymentForm.get('cvv')?.dirty)">
-                                                        CVV is required and must be 3 digits.
+                                                    <div class="form-group">
+                                                        <label class="form-label" for="cvv">{{ languageService.t('cart.cvv') }}</label>
+                                                        <input type="text" formControlName="cvv" class="form-control" placeholder="123" required />
+                                                        <div class="text-light bg-danger m-2"
+                                                            *ngIf="paymentForm.get('cvv')?.invalid && (paymentForm.get('cvv')?.touched || paymentForm.get('cvv')?.dirty)">
+                                                            {{ languageService.t('cart.cvvError') }}
+                                                        </div>
                                                     </div>
                                                 </div>
 
-                                                <button type="button" class="btn btn-info btn-block btn-lg mt-4"
+                                                <section class="checkout-summary">
+                                                    <!-- Coupon Section -->
+                                                    <div class="mb-3">
+                                                        <label class="form-label">{{ languageService.t('cart.couponCodeLabel') }}</label>
+                                                        <div class="input-group">
+                                                            <input
+                                                                type="text"
+                                                                class="form-control"
+                                                                [(ngModel)]="couponCode"
+                                                                [ngModelOptions]="{standalone: true}"
+                                                                [placeholder]="languageService.t('cart.couponCode')"
+                                                                [disabled]="couponApplied"
+                                                            >
+                                                            <button
+                                                                *ngIf="!couponApplied"
+                                                                class="btn btn-outline-primary"
+                                                                type="button"
+                                                                (click)="applyCoupon()"
+                                                            >
+                                                                {{ languageService.t('cart.apply') }}
+                                                            </button>
+                                                            <button
+                                                                *ngIf="couponApplied"
+                                                                class="btn btn-outline-danger"
+                                                                type="button"
+                                                                (click)="removeCoupon()"
+                                                            >
+                                                                {{ languageService.t('cart.removeCoupon') }}
+                                                            </button>
+                                                        </div>
+                                                        <div *ngIf="couponError" class="text-danger mt-1 small">{{ couponError }}</div>
+                                                        <div *ngIf="couponApplied && couponValidation" class="text-success mt-1 small">
+                                                            -{{ couponValidation.discountAmount | currency }} ({{ couponValidation.message }})
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="d-flex justify-content-between">
+                                                        <p class="mb-2">{{ languageService.t('cart.shipping') }}</p>
+                                                        <p class="mb-2">{{ shipping | currency }}</p>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between mb-4 checkout-grand-total">
+                                                        <p class="mb-2">{{ languageService.t('cart.totalInclTaxes') }}</p>
+                                                        <p class="mb-2">{{ getFinalTotal() + shipping | currency }}</p>
+                                                    </div>
+                                                </section>
+                                                <button type="button" class="btn btn-info btn-block btn-lg mt-3"
                                                     [disabled]="!paymentForm.valid" (click)="handleCheckout()">
                                                     <div class="d-flex justify-content-between">
-                                                        <span>Checkout<i class="fas fa-map-marker-alt ms-2"></i>
+                                                        <span>{{ languageService.t('cart.checkout') }}<i class="fas fa-map-marker-alt ms-2"></i>
                                                             <i class="fas fa-long-arrow-alt-right ms-2"></i>
                                                         </span>
                                                     </div>
                                                 </button>
-                                                <hr class="my-4">
-                                                <div class="d-flex justify-content-between">
-                                                    <p class="mb-2">Subtotal</p>
-                                                    <p *ngIf="totalpriceDiscounted != totalprice"
-                                                        style="text-decoration: line-through;" class="mb-2">{{
-                                                        totalprice
-                                                        | currency }}</p>
-                                                    <p *ngIf="totalpriceDiscounted == totalprice" class="mb-2">{{
-                                                        totalprice | currency }}</p>
-                                                </div>
-                                                <div class="d-flex justify-content-between">
-                                                    <p class="mb-2">Subtotal After Discount</p>
-                                                    <p class="mb-2">{{ totalpriceDiscounted | currency }}</p>
-                                                </div>
-                                                <div class="d-flex justify-content-between">
-                                                    <p class="mb-2">Shipping</p>
-                                                    <p class="mb-2">{{ shipping | currency }}</p>
-                                                </div>
-                                                <div class="d-flex justify-content-between mb-4">
-                                                    <p class="mb-2">Total (Incl. taxes)</p>
-                                                    <p *ngIf="totalpriceDiscounted != totalprice" class="mb-2">{{
-                                                        totalpriceDiscounted + shipping | currency }}</p>
-                                                    <p *ngIf="totalpriceDiscounted == totalprice" class="mb-2">{{
-                                                        totalprice + shipping | currency }}</p>
-                                                </div>
                                             </form>
                                         </div>
                                     </div>
@@ -260,15 +356,15 @@
                                             alt="Empty Cart">
                                     </div>
                                     <div class="detailsReq">
-                                        <h2 class="empty-cart">Your Cart is Empty</h2>
-                                        <p class="product-today"><a routerLink="">Products Today</a></p>
-                                        <button *ngIf="!auth()" routerLink="/auth" [queryParams]="{ state: 'login' }"
+                                        <h2 class="empty-cart">{{ languageService.t('cart.yourCartIsEmpty') }}</h2>
+                                        <p class="product-today"><a routerLink="">{{ languageService.t('cart.productsToday') }}</a></p>
+                                        <button *ngIf="!auth()" routerLink="/auth/login"
                                             class="btnLog">
-                                            Sign in To Your Account
+                                            {{ languageService.t('cart.signInToAccount') }}
                                         </button>
-                                        <button *ngIf="!auth()" routerLink="/auth" [queryParams]="{ state: 'register' }"
+                                        <button *ngIf="!auth()" routerLink="/auth/register"
                                             class="btnLog" style="background:white; color:black;">
-                                            Sign Up Now
+                                            {{ languageService.t('cart.signUpNow') }}
                                         </button>
                                     </div>
                                 </div>
@@ -286,23 +382,22 @@
         <div class="checkout-backdrop" (click)="closeCheckoutModal()"></div>
         <div class="checkout-content">
             <button class="btn-close float-end" (click)="closeCheckoutModal()"></button>
-            <h2 class="text-center mb-3">Checkout</h2>
+            <h2 class="text-center mb-3">{{ languageService.t('cart.checkoutTitle') }}</h2>
+            <ng-container *ngTemplateOutlet="savedAddressOptions"></ng-container>
             <div class="card bg-primary text-white rounded-3">
                 <div class="card-body">
-                    <form [formGroup]="paymentForm">
-                        <form [formGroup]="paymentForm" class="mt-4">
+                    <form [formGroup]="paymentForm" class="mt-4">
                             <div class="form-group">
-                                <label class="form-label" for="cardHolderName">Card Holder
-                                    Name</label>
+                                <label class="form-label" for="cardHolderName">{{ languageService.t('cart.cardHolderName') }}</label>
                                 <input type="text" formControlName="cardHolderName" class="form-control"
-                                    placeholder="John Doe" required />
+                                    [placeholder]="languageService.t('cart.cardHolderName')" required />
                                 <div class="text-light bg-danger m-2"
                                     *ngIf="paymentForm.get('cardHolderName')?.invalid && (paymentForm.get('cardHolderName')?.touched || paymentForm.get('cardHolderName')?.dirty)">
-                                    Card Holder Name is required.
+                                    {{ languageService.t('cart.cardHolderNameError') }}
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="cardNumber">Card Number</label>
+                                <label class="form-label" for="cardNumber">{{ languageService.t('cart.cardNumber') }}</label>
                                 <input type="text" formControlName="cardNumber" class="form-control"
                                     placeholder="1234-5678-9012-3456" (input)="onCardNumberInput($event)" maxlength="23"
                                     required />
@@ -310,88 +405,86 @@
                                 <div class="text-light bg-danger m-2"
                                     *ngIf="paymentForm.get('cardNumber')?.invalid && (paymentForm.get('cardNumber')?.touched || paymentForm.get('cardNumber')?.dirty)">
                                     <ng-container *ngIf="paymentForm.get('cardNumber')?.errors?.['required']">
-                                        Card Number is required.
+                                        {{ languageService.t('cart.cardNumberRequired') }}
                                     </ng-container>
                                     <ng-container *ngIf="paymentForm.get('cardNumber')?.errors?.['pattern']">
-                                        Card Number must be 13-19 digits.
+                                        {{ languageService.t('cart.cardNumberPattern') }}
                                     </ng-container>
                                     <ng-container
                                         *ngIf="!paymentForm.get('cardNumber')?.errors?.['pattern'] && paymentForm.get('cardNumber')?.errors?.['invalidCard']">
-                                        Card Number is invalid. Please check and try again.
+                                        {{ languageService.t('cart.cardNumberInvalid') }}
                                     </ng-container>
                                     <ng-container *ngIf="paymentForm.get('cardNumber')?.errors?.['invalidVendor']">
-                                        Card vendor not recognized. Please check the card number.
+                                        {{ languageService.t('cart.cardVendorInvalid') }}
                                     </ng-container>
                                 </div>
                             </div>
 
 
 
-                            <div class="form-group">
-                                <label class="form-label" for="typeExp">Expiration</label>
-                                <input type="text" id="typeExp" formControlName="expirationDate" class="form-control"
-                                    placeholder="MM/YY" maxlength="5" (input)="onExpInput($event)" />
-
-
-                                <div *ngIf="paymentForm.get('expirationDate')?.touched && paymentForm.get('expirationDate')?.invalid"
-                                    class="text-light bg-danger m-2">
-                                    <div *ngIf="paymentForm.get('expirationDate')?.errors?.['required']">
-                                        Expiration Date is required.
-                                    </div>
-                                    <div *ngIf="paymentForm.get('expirationDate')?.errors?.['invalidFormat']">
-                                        Expiration Date must be in MM/YY format.
-                                    </div>
-                                    <div *ngIf="paymentForm.get('expirationDate')?.errors?.['expired']">
-                                        Expiration Date must be present or future month.
+                            <div class="card-security-fields">
+                                <div class="form-group">
+                                    <label class="form-label" for="typeExp">{{ languageService.t('cart.expiration') }}</label>
+                                    <input type="text" id="typeExp" formControlName="expirationDate" class="form-control"
+                                        placeholder="MM/YY" maxlength="5" (input)="onExpInput($event)" />
+                                    <div *ngIf="paymentForm.get('expirationDate')?.touched && paymentForm.get('expirationDate')?.invalid"
+                                        class="text-light bg-danger m-2">
+                                        <div *ngIf="paymentForm.get('expirationDate')?.errors?.['required']">
+                                            {{ languageService.t('cart.expirationRequired') }}
+                                        </div>
+                                        <div *ngIf="paymentForm.get('expirationDate')?.errors?.['invalidFormat']">
+                                            {{ languageService.t('cart.expirationFormat') }}
+                                        </div>
+                                        <div *ngIf="paymentForm.get('expirationDate')?.errors?.['expired']">
+                                            {{ languageService.t('cart.expirationExpired') }}
+                                        </div>
                                     </div>
                                 </div>
-
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="cvv">CVV</label>
-                                <input type="text" formControlName="cvv" class="form-control" placeholder="123"
-                                    required />
-                                <div class="text-light bg-danger m-2"
-                                    *ngIf="paymentForm.get('cvv')?.invalid && (paymentForm.get('cvv')?.touched || paymentForm.get('cvv')?.dirty)">
-                                    CVV is required and must be 3 digits.
+                                <div class="form-group">
+                                    <label class="form-label" for="cvv">{{ languageService.t('cart.cvv') }}</label>
+                                    <input type="text" formControlName="cvv" class="form-control" placeholder="123" required />
+                                    <div class="text-light bg-danger m-2"
+                                        *ngIf="paymentForm.get('cvv')?.invalid && (paymentForm.get('cvv')?.touched || paymentForm.get('cvv')?.dirty)">
+                                        {{ languageService.t('cart.cvvError') }}
+                                    </div>
                                 </div>
                             </div>
 
-                            <button type="button" class="btn btn-info btn-block btn-lg mt-4"
+                            <section class="checkout-summary">
+                                <div class="mb-3">
+                                    <label class="form-label">{{ languageService.t('cart.couponCodeLabel') }}</label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" [(ngModel)]="couponCode"
+                                            [ngModelOptions]="{standalone: true}"
+                                            [placeholder]="languageService.t('cart.couponCode')" [disabled]="couponApplied">
+                                        <button *ngIf="!couponApplied" class="btn btn-outline-primary" type="button"
+                                            (click)="applyCoupon()">{{ languageService.t('cart.apply') }}</button>
+                                        <button *ngIf="couponApplied" class="btn btn-outline-danger" type="button"
+                                            (click)="removeCoupon()">{{ languageService.t('cart.removeCoupon') }}</button>
+                                    </div>
+                                    <div *ngIf="couponError" class="text-danger mt-1 small">{{ couponError }}</div>
+                                    <div *ngIf="couponApplied && couponValidation" class="text-success mt-1 small">
+                                        -{{ couponValidation.discountAmount | currency }} ({{ couponValidation.message }})
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <p class="mb-2">{{ languageService.t('cart.shipping') }}</p>
+                                    <p class="mb-2">{{ shipping | currency }}</p>
+                                </div>
+                                <div class="d-flex justify-content-between mb-4 checkout-grand-total">
+                                    <p class="mb-2">{{ languageService.t('cart.totalInclTaxes') }}</p>
+                                    <p class="mb-2">{{ getFinalTotal() + shipping | currency }}</p>
+                                </div>
+                            </section>
+                            <button type="button" class="btn btn-info btn-block btn-lg mt-3"
                                 [disabled]="!paymentForm.valid" (click)="handleCheckout()">
                                 <div class="d-flex justify-content-between">
-                                    <span>Checkout<i class="fas fa-map-marker-alt ms-2"></i>
+                                    <span>{{ languageService.t('cart.checkout') }}<i class="fas fa-map-marker-alt ms-2"></i>
                                         <i class="fas fa-long-arrow-alt-right ms-2"></i>
                                     </span>
                                 </div>
                             </button>
-                            <hr class="my-4">
-                            <div class="d-flex justify-content-between">
-                                <p class="mb-2">Subtotal</p>
-                                <p *ngIf="totalpriceDiscounted != totalprice" style="text-decoration: line-through;"
-                                    class="mb-2">{{
-                                    totalprice
-                                    | currency }}</p>
-                                <p *ngIf="totalpriceDiscounted == totalprice" class="mb-2">{{
-                                    totalprice | currency }}</p>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <p class="mb-2">Subtotal After Discount</p>
-                                <p class="mb-2">{{ totalpriceDiscounted | currency }}</p>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <p class="mb-2">Shipping</p>
-                                <p class="mb-2">{{ shipping | currency }}</p>
-                            </div>
-                            <div class="d-flex justify-content-between mb-4">
-                                <p class="mb-2">Total (Incl. taxes)</p>
-                                <p *ngIf="totalpriceDiscounted != totalprice" class="mb-2">{{
-                                    totalpriceDiscounted + shipping | currency }}</p>
-                                <p *ngIf="totalpriceDiscounted == totalprice" class="mb-2">{{
-                                    totalprice + shipping | currency }}</p>
-                            </div>
-                        </form>
                     </form>
                 </div>
             </div>

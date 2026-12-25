@@ -7,7 +7,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CartService } from '../../service/cart.service';
-import { CommonModule, NgClass } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ProductService } from '../../service/product.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AddToCartModalComponent } from '../add-to-cart-modal/add-to-cart-modal.component';
@@ -15,9 +15,10 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ToastService } from '../../service/toast.service';
 import { CartServerService } from '../../service/cart-server.service';
 import { AuthService } from '../../service/auth.service';
+import { ReviewService } from '../../service/review.service';
+import { Review, ReviewRequest } from '../../interface/review';
 import { FormsModule } from '@angular/forms';
-import { Product } from '../../interface/product';
-import { Observable, Subject, takeUntil, tap } from 'rxjs';
+import { Observable, Subject, catchError, map, of, takeUntil, tap } from 'rxjs';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 
@@ -35,8 +36,6 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
   recommendedProducts$!: Observable<any[]>;
 
   quantity = 1;
-  maxQuantity = 0;
-  submitted = false;
 
   selectedImage!: string;
   mainImageIndex = 0;
@@ -44,10 +43,19 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
   startIndex = 0;
   itemsPerPage = 6;
   maxReached = false;
+  private recommendationCount = 0;
   selectedColor = '';
   selectedSize = '';
 
   showNotFound = false;
+
+  // Reviews
+  reviews: Review[] = [];
+  averageRating: number | null = null;
+  reviewCount = 0;
+  newReviewRating = 0;
+  newReviewComment = '';
+  reviewSubmitted = false;
 
   @ViewChild('lens') lensRef!: ElementRef;
   @ViewChild('mainImage') imageRef!: ElementRef;
@@ -58,6 +66,7 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
   zoomLevel = 2.5; // 250%
 
   private destroy$ = new Subject<void>();
+  private productRequest$ = new Subject<void>();
 
   constructor(
     private route: ActivatedRoute,
@@ -67,7 +76,8 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
     private router: Router,
     private toastService: ToastService,
     private cartServerService: CartServerService,
-    private authService: AuthService
+    public authService: AuthService,
+    private reviewService: ReviewService
   ) {}
 
   /* -------------------- INIT -------------------- */
@@ -80,6 +90,8 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.productRequest$.next();
+    this.productRequest$.complete();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -88,57 +100,110 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
 
   private loadProduct(id: number): void {
     this.id = id;
+    this.loading = true;
+    this.showNotFound = false;
+    this.productItem = null;
+    this.quantity = 1;
+    this.selectedColor = '';
+    this.selectedSize = '';
+    this.mobileZoom = false;
+    this.productRequest$.next();
+
+    if (!Number.isInteger(id) || id < 1) {
+      this.loading = false;
+      this.showNotFound = true;
+      return;
+    }
 
     this.productService
       .getProductById(id)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(this.productRequest$), takeUntil(this.destroy$))
       .subscribe({
         next: (product) => {
-          this.productItem = product;
+          if (!product) {
+            this.loading = false;
+            this.showNotFound = true;
+            return;
+          }
+          this.productItem = {
+            ...product,
+            imageUrls: Array.isArray(product?.imageUrls) ? product.imageUrls.filter(Boolean) : [],
+            productVariations: Array.isArray(product?.productVariations) ? product.productVariations : [],
+            subCategory: product?.subCategory ?? null,
+          };
           this.showNotFound = false;
 
           this.initMainImage();
+          this.startIndex = 0;
           this.loadRecommendations();
+          this.loadReviews();
           this.loading = false;
         },
         error: (err) => {
-          if (err.status === 404) this.showNotFound = true;
+          this.loading = false;
+          this.productItem = null;
+          if (err?.status === 404) this.showNotFound = true;
           else this.router.navigate(['/notfound']);
         },
       });
   }
 
   private initMainImage(): void {
-    const savedIndex = sessionStorage.getItem(`mainImageIndex-${this.id}`);
-    this.mainImageIndex = savedIndex ? +savedIndex : 0;
-    this.selectedImage = this.productItem.imageUrls[this.mainImageIndex];
+    const images = this.productItem?.imageUrls ?? [];
+    const savedIndex = Number(sessionStorage.getItem(`mainImageIndex-${this.id}`));
+    this.mainImageIndex = Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < images.length
+      ? savedIndex
+      : images.length ? 0 : -1;
+    this.selectedImage = images[this.mainImageIndex] ?? '';
   }
 
   /* -------------------- RECOMMENDATIONS -------------------- */
 
   private loadRecommendations(): void {
+    const subCategoryId = this.productItem?.subCategory?.id;
+    if (!subCategoryId) {
+      this.recommendationCount = 0;
+      this.recommendedProducts$ = of([]);
+      this.updateMaxReached();
+      return;
+    }
+
     this.recommendedProducts$ = this.productService
-      .getRecommendationsProducts(this.productItem.subCategory.id)
+      .getRecommendationsProducts(subCategoryId)
       .pipe(
+        catchError(() => of([])),
+        map((items) => Array.isArray(items) ? items : []),
         tap((items) => {
-          this.maxReached = this.startIndex + this.itemsPerPage >= items.length;
+          this.recommendationCount = items.length;
+          this.updateMaxReached();
         })
       );
   }
 
   scrollLeft(): void {
     this.startIndex = Math.max(0, this.startIndex - this.itemsPerPage);
+    this.updateMaxReached();
   }
 
   scrollRight(): void {
-    this.startIndex += this.itemsPerPage;
+    this.startIndex = Math.min(
+      this.startIndex + this.itemsPerPage,
+      Math.floor(Math.max(0, this.recommendationCount - 1) / this.itemsPerPage) * this.itemsPerPage
+    );
+    this.updateMaxReached();
+  }
+
+  private updateMaxReached(): void {
+    this.maxReached = this.startIndex + this.itemsPerPage >= this.recommendationCount;
   }
 
   goToAllProducts(): void {
+    const subCategory = this.productItem?.subCategory;
+    if (!subCategory?.categoryName || !subCategory?.name) return;
     this.router.navigate([
       '/categories',
-      this.productItem.subCategory.categoryName,
-      this.productItem.subCategory.name,
+      subCategory.categoryName,
+      subCategory.name,
     ]);
   }
 
@@ -164,50 +229,79 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
   }
 
   openSimple(product: any): void {
-    this.submitted = true;
-    if (!this.validateQuantity()) return;
+    this.addProductToCart(product, false);
+  }
+
+  buyNow(product: any): void {
+    this.addProductToCart(product, true);
+  }
+
+  private addProductToCart(product: any, goToCart: boolean): void {
+    if (!product || !this.validateQuantity()) return;
 
     const payload = {
       productId: product.productId,
       title: product.productTitle,
-      imageUrl: product.imageUrls[0],
+      imageUrl: this.selectedImage || product.imageUrls?.[0] || '',
       quantity: this.quantity,
       price: product.price,
       color: this.selectedColor || 'no_color',
       size: this.selectedSize || 'NO_SIZE',
       discount: product.discountPercent,
-      discountedPrice: product.discountPrice,
+      discountedPrice: product.discountPercent > 0 && product.discountPrice != null
+        ? product.discountPrice
+        : product.price,
     };
 
-    this.authService.isLoggedIn()
-      ? this.cartServerService.addToCart(payload)
-      : this.cartService.addToCart(payload);
+    const onAdded = () => {
+      this.toastService.add(`Product ${product.productTitle} added to cart`, 'success');
+      if (goToCart) this.router.navigate(['/cart']);
+    };
 
-    this.toastService.add(`Product ${product.productTitle} added to cart`, 'success');
+    if (this.authService.isLoggedIn()) {
+      this.cartServerService.addToCart(payload).subscribe({
+        next: onAdded,
+        error: () => {
+          this.toastService.add('Failed to add to cart', 'error');
+        },
+      });
+    } else {
+      this.cartService.addToCart(payload);
+      onAdded();
+    }
   }
 
-  // validateQuantity(): boolean {
-  //   const variation = this.productItem.productVariations.find(
-  //     (v: any) => v.color === 'no_color'
-  //   );
-  //   this.maxQuantity = variation?.quantity || 0;
-  //   return this.quantity > 0 && this.quantity <= this.maxQuantity;
-  // }
-
   validateQuantity(): boolean {
-    if (this.productItem.productVariations[0]?.color === 'no_color') {
-      const variation = this.productItem.productVariations.find(
-        (v: any) => v.color === 'no_color'
-      );
-      this.maxQuantity = variation?.quantity || 0;
-    } else {
-      const variation = this.productItem.productVariations.find(
-        (v: any) =>
-          v.color === this.selectedColor && v.size === this.selectedSize
-      );
-      this.maxQuantity = variation?.quantity || 0;
+    return Number.isInteger(Number(this.quantity)) && this.quantity > 0 && this.quantity <= this.maxQuantity;
+  }
+
+  get maxQuantity(): number {
+    const variations = Array.isArray(this.productItem?.productVariations)
+      ? this.productItem.productVariations
+      : [];
+
+    if (this.hasSelectableVariations) {
+      const variation = this.selectedColor || this.selectedSize
+        ? variations.find((item: any) =>
+          (item.color || 'no_color') === (this.selectedColor || 'no_color') &&
+          (item.size || 'NO_SIZE') === (this.selectedSize || 'NO_SIZE'))
+        : undefined;
+      return Number(variation?.quantity) || 0;
     }
-    return this.quantity > 0 && this.quantity <= this.maxQuantity;
+
+    const variation = variations.find((item: any) => item.color === 'no_color');
+    return Number(this.productItem?.allQuantity ?? variation?.quantity ?? 0) || 0;
+  }
+
+  get hasSelectableVariations(): boolean {
+    const variations = Array.isArray(this.productItem?.productVariations)
+      ? this.productItem.productVariations
+      : [];
+    return variations.some((variation: any) => {
+      const color = String(variation.color ?? '').toLowerCase();
+      const size = String(variation.size ?? '').toLowerCase();
+      return (color && color !== 'no_color') || (size && size !== 'no_size');
+    });
   }
 
   /* -------------------- IMAGES -------------------- */
@@ -240,10 +334,13 @@ export class PageDetailsComponent implements OnInit, OnDestroy {
   /* -------------------- NAV -------------------- */
 
 redirectToDetails(item: any): void {
-  this.loading = true;
-
+  if (!item?.productId || !item?.subCategory?.categoryName || !item?.subCategory?.name) return;
   this.router.navigate([
-    `categories/${item.subCategory.categoryName}/${item.subCategory.name}/products/${item.productId}`,
+    '/categories',
+    item.subCategory.categoryName,
+    item.subCategory.name,
+    'products',
+    item.productId,
   ]);
 }
 
@@ -291,6 +388,57 @@ redirectToDetails(item: any): void {
   getSize(size: string, color: string) {
     this.selectedSize = size;
     this.selectedColor = color;
-    console.log(this.selectedSize, this.selectedColor);
+    this.validateQuantity();
+  }
+
+  /* -------------------- REVIEWS -------------------- */
+
+  loadReviews() {
+    this.reviews = [];
+    this.reviewCount = 0;
+    this.averageRating = null;
+    this.reviewSubmitted = false;
+    this.reviewService.getReviewsByProduct(this.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (response) => {
+        this.reviews = response?.content ?? [];
+        this.reviewCount = response?.totalElements ?? this.reviews.length;
+      },
+      error: () => {
+        this.reviews = [];
+      },
+    });
+    this.reviewService.getAverageRating(this.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (rating) => {
+        this.averageRating = rating;
+      },
+      error: () => {
+        this.averageRating = null;
+      },
+    });
+  }
+
+  submitReview() {
+    if (this.newReviewRating < 1 || this.newReviewRating > 5) {
+      this.toastService.add('Please select a rating', 'error');
+      return;
+    }
+
+    const request: ReviewRequest = {
+      rating: this.newReviewRating,
+      comment: this.newReviewComment || undefined,
+    };
+
+    this.reviewService.createReview(this.id, request).subscribe({
+      next: () => {
+        this.reviewSubmitted = true;
+        this.newReviewRating = 0;
+        this.newReviewComment = '';
+        this.toastService.add('Review submitted successfully!', 'success');
+        this.loadReviews();
+      },
+      error: () => {
+        this.toastService.add('Failed to submit review', 'error');
+      },
+    });
   }
 }

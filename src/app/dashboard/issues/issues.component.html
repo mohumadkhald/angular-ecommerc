@@ -1,0 +1,138 @@
+<main class="admin-issues-page" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <header class="issues-page-header">
+    <div class="issues-heading-copy">
+      <span class="issues-eyebrow"><i class="fa fa-life-ring" aria-hidden="true"></i>{{ languageService.t('dashboard.issuesTitle') }}</span>
+      <h1>{{ languageService.t('issues.admin.pageTitle') }}</h1>
+      <p>{{ languageService.t('issues.admin.description') }}</p>
+    </div>
+    <button type="button" class="issues-refresh-button" (click)="loadIssues()" [disabled]="loading">
+      <i class="fa fa-refresh" [class.fa-spin]="loading" aria-hidden="true"></i>
+      <span>{{ languageService.t('issues.admin.refresh') }}</span>
+    </button>
+  </header>
+
+  <nav class="issue-status-filters" role="group" [attr.aria-label]="languageService.t('issues.filterByStatus')">
+    <button
+      *ngFor="let filter of statusFilters"
+      type="button"
+      class="issue-filter-button"
+      [class.active]="filterStatus === filter.value"
+      [attr.aria-pressed]="filterStatus === filter.value"
+      (click)="setStatusFilter(filter.value)"
+    >
+      <i [class]="'fa ' + filter.icon" aria-hidden="true"></i>
+      <span>{{ filter.value === 'all' ? languageService.t('issues.admin.allStatuses') : getStatusLabel(filter.value) }}</span>
+    </button>
+  </nav>
+
+  <section class="issues-results-panel" aria-live="polite">
+    <div class="issues-results-toolbar">
+      <p *ngIf="!loading && !loadFailed" class="issues-results-count">
+        {{ languageService.t('issues.admin.showing') }} {{ firstResult }}–{{ lastResult }}
+        {{ languageService.t('issues.admin.of') }} {{ totalElements }} {{ languageService.t('issues.admin.results') }}
+      </p>
+      <label class="issues-page-size">
+        <span>{{ languageService.t('issues.admin.pageSize') }}</span>
+        <select [value]="pageSize" (change)="changePageSize($any($event.target).value)">
+          <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div *ngIf="loading" class="issues-state" role="status">
+      <span class="issues-spinner" aria-hidden="true"></span>
+      <p>{{ languageService.t('issues.admin.loading') }}</p>
+    </div>
+
+    <div *ngIf="!loading && loadFailed" class="issues-state issues-error-state" role="alert">
+      <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
+      <p>{{ languageService.t('issues.admin.loadFailed') }}</p>
+      <button type="button" class="issues-retry-button" (click)="loadIssues()">
+        {{ languageService.t('issues.admin.retry') }}
+      </button>
+    </div>
+
+    <div *ngIf="!loading && !loadFailed && issues.length === 0" class="issues-state issues-empty-state">
+      <i class="fa fa-inbox" aria-hidden="true"></i>
+      <h2>{{ languageService.t('issues.admin.emptyTitle') }}</h2>
+      <p>{{ languageService.t('issues.admin.emptyDescription') }}</p>
+    </div>
+
+    <div *ngIf="!loading && !loadFailed && issues.length > 0" class="admin-issue-list">
+      <article *ngFor="let issue of issues" class="admin-issue-card">
+        <header class="admin-issue-card-header">
+          <div class="admin-issue-title-group">
+            <span class="issue-id">#{{ issue.id }}</span>
+            <h2>{{ issue.title }}</h2>
+          </div>
+          <label class="issue-status-control">
+            <span class="visually-hidden">{{ languageService.t('dashboard.issueStatus') }}</span>
+            <select
+              [value]="issue.status"
+              [disabled]="updatingIssueIds.has(issue.id)"
+              (change)="updateIssueStatus(issue, $any($event.target).value)"
+            >
+              <option *ngFor="let status of statuses" [value]="status">{{ getStatusLabel(status) }}</option>
+            </select>
+          </label>
+        </header>
+
+        <p class="admin-issue-description">{{ issue.description }}</p>
+
+        <div class="admin-issue-badges">
+          <span class="issue-badge issue-type">{{ getTypeLabel(issue.type) }}</span>
+          <span [class]="'issue-badge ' + getSeverityClass(issue.severity)">{{ getSeverityLabel(issue.severity) }}</span>
+          <span [class]="'issue-badge ' + getStatusClass(issue.status)">{{ getStatusLabel(issue.status) }}</span>
+        </div>
+
+        <div class="admin-issue-meta">
+          <span *ngIf="issue.userEmail" class="issue-meta-item">
+            <i class="fa fa-envelope" aria-hidden="true"></i>
+            <span>{{ issue.userEmail }}</span>
+          </span>
+          <span class="issue-meta-item">
+            <i class="fa fa-calendar" aria-hidden="true"></i>
+            <span>{{ issue.createdAt | date: 'medium' }}</span>
+          </span>
+          <a *ngIf="issue.pageUrl" class="issue-meta-item issue-page-link" [href]="issue.pageUrl" target="_blank"
+            rel="noopener noreferrer" dir="ltr">
+            <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            <span>{{ issue.pageUrl }}</span>
+          </a>
+        </div>
+
+        <a *ngIf="issue.screenshot" class="issue-screenshot-link" [href]="issue.screenshot" target="_blank"
+          rel="noopener noreferrer">
+          <img [src]="issue.screenshot" [alt]="languageService.t('issues.admin.screenshot')" loading="lazy">
+          <span>{{ languageService.t('issues.admin.screenshot') }}</span>
+        </a>
+
+        <details *ngIf="issue.errorTrace || issue.browserInfo" class="issue-technical-details">
+          <summary>{{ languageService.t('issues.admin.moreDetails') }}</summary>
+          <div *ngIf="issue.errorTrace" class="technical-detail">
+            <h3>{{ languageService.t('issues.admin.errorTrace') }}</h3>
+            <pre>{{ issue.errorTrace }}</pre>
+          </div>
+          <div *ngIf="issue.browserInfo" class="technical-detail">
+            <h3>{{ languageService.t('issues.admin.browserInfo') }}</h3>
+            <p>{{ issue.browserInfo }}</p>
+          </div>
+        </details>
+      </article>
+    </div>
+
+    <footer *ngIf="!loading && !loadFailed && totalPages > 1" class="issues-pagination">
+      <span>{{ languageService.t('issues.admin.page') }} {{ page + 1 }} {{ languageService.t('issues.admin.of') }} {{ totalPages }}</span>
+      <div class="issues-pagination-buttons">
+        <button type="button" (click)="changePage(page - 1)" [disabled]="page === 0">
+          <i class="fa" [class.fa-arrow-left]="!languageService.isRTL" [class.fa-arrow-right]="languageService.isRTL" aria-hidden="true"></i>
+          {{ languageService.t('issues.previous') }}
+        </button>
+        <button type="button" (click)="changePage(page + 1)" [disabled]="page >= totalPages - 1">
+          {{ languageService.t('issues.next') }}
+          <i class="fa" [class.fa-arrow-right]="!languageService.isRTL" [class.fa-arrow-left]="languageService.isRTL" aria-hidden="true"></i>
+        </button>
+      </div>
+    </footer>
+  </section>
+</main>

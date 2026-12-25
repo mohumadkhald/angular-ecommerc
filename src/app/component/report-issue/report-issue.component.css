@@ -1,0 +1,328 @@
+:host {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.issue-modal,
+.issue-modal * {
+  box-sizing: border-box;
+}
+
+.issue-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86vh, 780px);
+  overflow: hidden;
+  color: #233247;
+  background: #fff;
+}
+
+.issue-modal-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 15px;
+  padding: 20px 24px;
+  color: #fff;
+  background: linear-gradient(125deg, #173b58, #087e8b);
+}
+
+.issue-modal-icon {
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .14);
+  font-size: 20px;
+}
+
+.issue-modal-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.issue-modal-heading p,
+.issue-modal-heading h2,
+.issue-modal-heading span {
+  display: block;
+  margin: 0;
+}
+
+.issue-modal-heading p {
+  margin-bottom: 3px;
+  color: rgba(255, 255, 255, .75);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.issue-modal-heading h2 {
+  color: #fff;
+  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  font-weight: 750;
+}
+
+.issue-modal-heading span {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, .82);
+  font-size: .88rem;
+}
+
+.issue-modal-close {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .32);
+  border-radius: 12px;
+  color: #fff;
+  background: rgba(255, 255, 255, .12);
+  cursor: pointer;
+  transition: background-color .18s ease, transform .18s ease;
+}
+
+.issue-modal-close:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, .22);
+}
+
+.issue-modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.issue-form {
+  display: grid;
+  gap: 12px;
+  padding: 18px 24px 20px;
+  text-align: start;
+}
+
+.issue-form-field {
+  min-width: 0;
+}
+
+.issue-form-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #34445a;
+  font-size: .88rem;
+  font-weight: 700;
+}
+
+.issue-form .form-control,
+.issue-form .form-select {
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #dce3eb;
+  border-radius: 11px;
+  color: #233247;
+  background-color: #fff;
+  box-shadow: none;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.issue-form .form-control:focus,
+.issue-form .form-select:focus {
+  border-color: #168a96;
+  box-shadow: 0 0 0 3px rgba(22, 138, 150, .13);
+}
+
+.issue-form .form-control.is-invalid,
+.issue-form .form-select.is-invalid {
+  border-color: #dc3545;
+}
+
+.issue-form textarea.form-control {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.issue-form .invalid-feedback {
+  display: block;
+  margin-top: 5px;
+  font-size: .8rem;
+}
+
+.issue-form .text-muted {
+  display: block;
+  margin-top: 6px;
+  color: #718096 !important;
+  font-size: .8rem;
+}
+
+.issue-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.issue-form-contact {
+  align-items: start;
+}
+
+.issue-preview {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #e1e7ee;
+  border-radius: 13px;
+  background: #f7f9fb;
+}
+
+.issue-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+
+.issue-preview-remove {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: #b42318;
+  cursor: pointer;
+}
+
+.issue-form-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid #edf0f4;
+}
+
+.issue-cancel-button,
+.issue-submit-button {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+.issue-cancel-button {
+  border-color: #dce3eb;
+  color: #526176;
+  background: #fff;
+}
+
+.issue-submit-button {
+  color: #fff;
+  background: linear-gradient(120deg, #087e8b, #0b9a91);
+  box-shadow: 0 5px 14px rgba(8, 126, 139, .2);
+}
+
+.issue-submit-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(8, 126, 139, .26);
+}
+
+.issue-cancel-button:disabled,
+.issue-submit-button:disabled,
+.issue-modal-close:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.issue-cancel-button:focus-visible,
+.issue-submit-button:focus-visible,
+.issue-modal-close:focus-visible,
+.issue-preview-remove:focus-visible {
+  outline: 3px solid rgba(8, 126, 139, .3);
+  outline-offset: 2px;
+}
+
+[dir="rtl"] .issue-modal-heading p {
+  letter-spacing: 0;
+}
+
+@media (max-width: 600px) {
+  :host {
+    border-radius: 18px 18px 0 0;
+  }
+
+  .issue-modal {
+    max-height: min(88dvh, 780px);
+  }
+
+  .issue-modal-header {
+    gap: 11px;
+    padding: 16px;
+  }
+
+  .issue-modal-icon {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+  }
+
+  .issue-modal-heading span {
+    font-size: .8rem;
+  }
+
+  .issue-modal-close {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .issue-form {
+    gap: 10px;
+    padding: 14px 16px 16px;
+  }
+
+  .issue-form-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .issue-form-grid.issue-form-options,
+  .issue-form-grid.issue-form-contact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .issue-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .issue-cancel-button,
+  .issue-submit-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .issue-modal-close,
+  .issue-cancel-button,
+  .issue-submit-button {
+    transition: none;
+  }
+}

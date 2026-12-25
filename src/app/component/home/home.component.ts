@@ -1,378 +1,264 @@
-import { NgClass, NgFor, NgIf, NgStyle } from '@angular/common';
-import {
-  ChangeDetectorRef,
-  Component,
-  OnDestroy,
-  OnInit,
-  Renderer2,
-} from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
-import {
-  ActivatedRoute,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-} from '@angular/router';
-import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
 import { Product } from '../../interface/product';
-import { AuthService } from '../../service/auth.service';
+import { CategoryService } from '../../service/category.service';
+import { ActiveCoupon, HomeApiService } from '../../service/home-api.service';
+import { LanguageService } from '../../service/language.service';
+import { ProductService } from '../../service/product.service';
 import { ToastService } from '../../service/toast.service';
-import { UserService } from '../../service/user.service';
 import { ProductCardComponent } from '../product-card/product-card.component';
-import { SetFirstPasswordComponent } from '../set-first-password/set-first-password.component';
-import { combineLatest, filter, Subscription, take } from 'rxjs';
-import { CartService } from '../../service/cart.service';
-import { NotificationService } from '../../service/notification.service';
+
+interface StoreCategory {
+  categoryTitle: string;
+  img?: string | null;
+  description?: string;
+}
+
 @Component({
-  standalone: true,
   selector: 'app-home',
+  standalone: true,
+  imports: [CommonModule, RouterLink, ProductCardComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
-  imports: [
-    NgClass,
-    NgStyle,
-    NgFor,
-    NgIf,
-    ProductCardComponent,
-    RouterLink,
-    RouterLinkActive,
-  ],
 })
-export class HomeComponent implements OnInit, OnDestroy {
-  title = 'Home';
-  products!: Product[];
-  private username!: string;
-  private modalRef?: NgbModalRef;
-  private closeTimeoutId?: number;
-  private authSubscription!: Subscription;
-  ps: any;
-  role: any;
+export class HomeComponent implements OnInit {
+  categories: StoreCategory[] = [];
+  featuredProducts: Product[] = [];
+  heroProducts: Product[] = [];
+  dealProducts: Product[] = [];
+  bestSellers: Product[] = [];
+  highestRated: Product[] = [];
+  newArrivals: Product[] = [];
+  activeCoupons: ActiveCoupon[] = [];
+  activeCouponIndex = 0;
+  activeDealIndex = 0;
+  heroProduct: Product | null = null;
+  loadingProducts = true;
+  productsError = false;
+  private couponSliderHovered = false;
+  private couponSliderFocused = false;
+  private limitedOfferHovered = false;
+  private limitedOfferFocused = false;
+  private homepageApiDeals: Product[] = [];
+  private latestProductDeals: Product[] = [];
+
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
-    private router: Router,
-    private cd: ChangeDetectorRef,
-    private authService: AuthService,
-    private userService: UserService,
-    private modalService: NgbModal,
-    public toastService: ToastService,
-    private route: ActivatedRoute,
-    private dialog: MatDialog,
-    private renderer: Renderer2,
-    private cartService: CartService,
-    private notificationService: NotificationService
+    private readonly productService: ProductService,
+    private readonly categoryService: CategoryService,
+    private readonly homeApiService: HomeApiService,
+    public readonly languageService: LanguageService,
+    private readonly toastService: ToastService,
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParams.pipe(take(1)).subscribe((params) => {
-      const token = params['token'];
-      const role = params['role'];
-      const newUser = params['newUser'] === 'true';
+    interval(5000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.showNextCoupon();
+        this.showNextLimitedOffer();
+      });
 
-      if (!token) return;
+    interval(60_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadProducts();
+        this.loadHomePageData();
+      });
 
-      // Save auth data
-      this.authService.saveToken(token);
-      if (role) this.authService.saveRole(role);
-
-      newUser
-        ? this.setCookie('newUser', 'true', 1)
-        : this.deleteCookie('newUser');
-
-      // Navigate first
-      this.router.navigate(['/']);
-
-
-      // ✅ Show welcome AFTER profile is loaded
-      // this.userService.username$
-      //   .pipe(
-      //     filter((u): u is string => !!u),
-      //     take(1)
-      //   )
-      //   .subscribe((username) => {
-      //     this.username = username;
-      //     this.cd.detectChanges();
-
-      //     this.notify();
-      //     this.toastService.add(
-      //       newUser ? `Welcome ${username} 👋` : `Welcome back ${username} 👋`,
-      //       'success'
-      //     );
-      //   });
-
-      // Cart sync
-      if (this.cartService.getCart().length > 0) {
-        this.cartService.syncCartFromLocalStorage();
-        this.cartService.clearCart();
-      }
-    });
-
-    setTimeout(() => this.checkFirstPwdSet(), 3000);
-
-    this.autoSlideInterval = setInterval(() => {
-      this.nextImage();
-    }, 2000);
+    this.loadCategories();
+    this.loadProducts();
+    this.loadHomePageData();
   }
 
-  private checkFirstPwdSet(): void {
-    const firstPwdSet = this.getCookie('newUser');
-    if (firstPwdSet === 'true') {
-      this.deleteCookie('newUser'); // Avoid re-triggering the dialog
-      // this.openSetFirstPwd();
+  showCoupon(index: number): void {
+    if (index >= 0 && index < this.activeCoupons.length) {
+      this.activeCouponIndex = index;
     }
   }
 
-  auth(): boolean {
-    return this.authService.isLoggedIn();
-  }
-  openSetFirstPwd(): void {
-    const dialogRef = this.dialog.open(SetFirstPasswordComponent, {
-      width: '500px',
-      height: '400px',
-      data: { name: 'Set Password For Email Address' },
-      panelClass: 'custom-dialog-container',
-    });
-
-    dialogRef.afterOpened().subscribe(() => {
-      const dialogContainer = document.querySelector(
-        '.cdk-overlay-pane'
-      ) as HTMLElement;
-
-      // Hide dialog initially and apply custom styles
-      dialogContainer.style.display = 'none';
-      this.renderer.setStyle(dialogContainer, 'position', 'relative');
-      this.renderer.setStyle(dialogContainer, 'top', '0px');
-      this.renderer.setStyle(dialogContainer, 'z-index', '100');
-      dialogContainer.style.display = 'block'; // Show after styling
-    });
-
-    dialogRef.afterClosed().subscribe(() => {
-      // window.location.reload()
-    });
-  }
-
-  // Utility function to set cookies
-  private setCookie(name: string, value: string, days: number): void {
-    const date = new Date();
-    date.setTime(date.getTime() + days * 24 * 60 * 60 * 1000);
-    const expires = `expires=${date.toUTCString()}`;
-    document.cookie = `${name}=${value}; ${expires}; path=/`;
-  }
-
-  // Utility function to get cookies
-  private getCookie(name: string): string | null {
-    const nameEQ = `${name}=`;
-    const cookies = document.cookie.split(';');
-    for (const cookie of cookies) {
-      let c = cookie.trim();
-      if (c.startsWith(nameEQ)) {
-        return c.substring(nameEQ.length);
-      }
+  copyCouponCode(code: string): void {
+    const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+    if (!clipboard?.writeText) {
+      this.toastService.add(this.languageService.t('home.copyCouponFailed'), 'error');
+      return;
     }
-    return null;
-  }
 
-  // Utility function to delete cookies
-  private deleteCookie(name: string): void {
-    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
-  }
-
-  images = [
-    '../../../assets/amz/bigImg1.jpg',
-    '../../../assets/amz/bigImg2.jpg',
-    '../../../assets/amz/bigImg.jpg',
-    '../../../assets/amz/bigImg00.jpg',
-    '../../../assets/amz/bigImg000.jpg',
-    '../../../assets/amz/bigImg0.jpg',
-    '../../../assets/amz/bigImg3.jpg',
-    '../../../assets/amz/bigImg4.jpg',
-  ];
-
-  currentImageIndex = 0;
-  autoSlideInterval: any;
-
-  ngOnDestroy(): void {
-    // Clear the interval when the component is destroyed to prevent memory leaks
-    if (this.autoSlideInterval) {
-      clearInterval(this.autoSlideInterval);
-    }
-  }
-
-  nextImage(): void {
-    this.currentImageIndex = (this.currentImageIndex + 1) % this.images.length;
-  }
-
-  prevImage(): void {
-    this.currentImageIndex =
-      (this.currentImageIndex - 1 + this.images.length) % this.images.length;
-  }
-
-  blockbusterDeals = [
-    {
-      discount: 'Up to 24% off',
-      event: 'Great Freedom Sale',
-      product: 'Samsung Galaxy M34',
-      image: '../../../assets/amz/boxb101.jpg',
-    },
-    {
-      discount: 'Up to 45% off',
-      event: 'Great Freedom Sale',
-      product: 'Redmi 12C | Starting from 7699 incl...',
-      image: '../../../assets/amz/boxb102.jpg',
-    },
-    {
-      discount: 'Up to 76% off',
-      event: 'Great Freedom Sale',
-      product: 'Top headsets from Oneplus, Samsung...',
-      image: '../../../assets/amz/boxb103.jpg',
-    },
-    {
-      discount: 'Up to 38% off',
-      event: 'Great Freedom Sale',
-      product: 'Daily Essentials',
-      image: '../../../assets/amz/boxb104.jpg',
-    },
-    {
-      discount: 'Up to 43% off',
-      event: 'Great Freedom Sale',
-      product: 'Skin - Biotique, Cetaphil, Himalaya...',
-      image: '../../../assets/amz/boxb105.jpg',
-    },
-    {
-      discount: 'Up to 55% off',
-      event: 'Great Freedom Sale',
-      product: 'JBL Audio Freedom Sale Deals...',
-      image: '../../../assets/amz/boxb106.jpg',
-    },
-    {
-      discount: 'Deal of the Day',
-      event: 'Great Freedom Sale',
-      product: 'OnePlus Nord CE 3 5G | Latest launch...',
-      image: '../../../assets/amz/boxb107.jpg',
-    },
-    {
-      discount: 'Up to 58% off',
-      event: 'Great Freedom Sale',
-      product: 'Alexa Devices - Echo and Fire TV..',
-      image: '../../../assets/amz/boxb108.jpg',
-    },
-    {
-      discount: 'Up to 63% off',
-      event: 'Great Freedom Sale',
-      product: 'Best Styles in Footwear and Handbags...',
-      image: '../../../assets/amz/boxb109.jpg',
-    },
-    {
-      discount: 'Up to 60% off',
-      event: 'Great Freedom Sale',
-      product: 'Top Offers on Mice & Keyboards',
-      image: '../../../assets/amz/boxb110.jpg',
-    },
-    {
-      discount: 'Up to 76% off',
-      event: 'Great Freedom Sale',
-      product: 'Best Selling Massagers',
-      image: '../../../assets/amz/boxb111.jpg',
-    },
-    {
-      discount: 'Up to 61% off',
-      event: 'Great Freedom Sale',
-      product: 'Lowest Ever Price on PS5 Console',
-      image: '../../../assets/amz/boxb112.jpg',
-    },
-    {
-      discount: 'Up to 68% off',
-      event: 'Great Freedom Sale',
-      product: 'Cycle and Cycling accessories: Lifelong...',
-      image: '../../../assets/amz/boxb113.jpg',
-    },
-    {
-      discount: 'Up to 63% off',
-      event: 'Great Freedom Sale',
-      product: 'Gas Stoves and Hobs from Top Brands',
-      image: '../../../assets/amz/boxb114.jpg',
-    },
-    {
-      discount: 'Up to 38% off',
-      event: 'Great Freedom Sale',
-      product: 'Lowest Prices of the year on Smartwa...',
-      image: '../../../assets/amz/boxb115.jpg',
-    },
-  ];
-
-  currentIndex = 0;
-  visibleCount = 7; // Number of visible products at a time
-
-  // Function to get the visible deals based on the current index
-  getVisibleDeals() {
-    return this.blockbusterDeals.slice(
-      this.currentIndex,
-      this.currentIndex + this.visibleCount
+    clipboard.writeText(code).then(
+      () => this.toastService.add(this.languageService.t('home.couponCopied'), 'success'),
+      () => this.toastService.add(this.languageService.t('home.copyCouponFailed'), 'error'),
     );
   }
 
-  // Function to show the next product (adds 1 product at a time)
-  nextDeal() {
-    // If we are not at the end, move to the next product
-    if (this.currentIndex + 1 < this.blockbusterDeals.length - 5) {
-      this.currentIndex += 1;
-    } else {
-      // If at the end, loop back to the start
-      this.currentIndex = 0;
+  showPreviousCoupon(): void {
+    if (this.activeCoupons.length > 1) {
+      this.activeCouponIndex = (this.activeCouponIndex - 1 + this.activeCoupons.length) % this.activeCoupons.length;
     }
   }
 
-  // Function to show the previous product (decreases 1 product at a time)
-  prevDeal() {
-    // If we are not at the beginning, move to the previous product
-    if (this.currentIndex - 1 >= 0) {
-      this.currentIndex -= 1;
-    } else {
-      // If at the beginning, loop to the last 7 products
-      this.currentIndex = this.blockbusterDeals.length - 6;
+  showNextCoupon(): void {
+    if (this.activeCoupons.length > 1 && !this.couponSliderHovered && !this.couponSliderFocused) {
+      this.activeCouponIndex = (this.activeCouponIndex + 1) % this.activeCoupons.length;
     }
   }
 
-  currentIndex1 = 0;
-  visibleCount1 = 6; // Number of visible products at a time
+  showNextLimitedOffer(): void {
+    if (this.heroProducts.length > 1 && !this.limitedOfferHovered && !this.limitedOfferFocused) {
+      this.activeDealIndex = (this.activeDealIndex + 1) % this.heroProducts.length;
+      this.heroProduct = this.heroProducts[this.activeDealIndex];
+    }
+  }
 
-  // Function to get the visible deals based on the current index
-  getVisibleDeals1() {
-    return this.blockbusterDeals.slice(
-      this.currentIndex1,
-      this.currentIndex1 + this.visibleCount1
+  pauseLimitedOfferRotation(): void {
+    this.limitedOfferHovered = true;
+  }
+
+  resumeLimitedOfferRotation(): void {
+    this.limitedOfferHovered = false;
+  }
+
+  pauseLimitedOfferRotationOnFocus(): void {
+    this.limitedOfferFocused = true;
+  }
+
+  resumeLimitedOfferRotationOnFocus(event: FocusEvent): void {
+    if (event.currentTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      this.limitedOfferFocused = false;
+    }
+  }
+
+  pauseCouponSliderOnHover(): void {
+    this.couponSliderHovered = true;
+  }
+
+  resumeCouponSliderOnHover(): void {
+    this.couponSliderHovered = false;
+  }
+
+  pauseCouponSliderOnFocus(): void {
+    this.couponSliderFocused = true;
+  }
+
+  resumeCouponSliderOnFocus(event: FocusEvent): void {
+    if (event.currentTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      this.couponSliderFocused = false;
+    }
+  }
+
+  private loadHomePageData(): void {
+    this.homeApiService
+      .getHomePageData()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.homepageApiDeals = this.getDisplayableProducts(data.bestDeals);
+          this.dealProducts = this.mergeDeals(this.homepageApiDeals, this.latestProductDeals);
+          this.heroProducts = this.getDisplayableProducts(data.featuredProducts).filter((product) => this.isInStock(product));
+          this.bestSellers = this.getDisplayableProducts(data.bestSellers).slice(0, 8);
+          this.highestRated = this.getDisplayableProducts(data.highestRated).slice(0, 8);
+          this.newArrivals = this.getDisplayableProducts(data.recentlyAdded).slice(0, 8);
+          this.activeCoupons = Array.isArray(data.activeCoupons) ? data.activeCoupons : [];
+          this.activeCouponIndex = 0;
+          this.activeDealIndex = 0;
+          this.heroProduct = this.heroProducts[0] ?? null;
+        },
+        error: () => {
+          this.homepageApiDeals = [];
+          this.dealProducts = this.mergeDeals(this.homepageApiDeals, this.latestProductDeals);
+        },
+      });
+  }
+
+  private loadCategories(): void {
+    this.categoryService
+      .getAllCategories()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (categories) => {
+          this.categories = Array.isArray(categories) ? categories : [];
+        },
+        error: () => {
+          this.categories = [];
+        },
+      });
+  }
+
+  private loadProducts(): void {
+    this.productService
+      .getAllProducts(0, 40, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (products) => {
+          const availableProducts = this.getDisplayableProducts(products);
+          const shuffledProducts = this.shuffle(availableProducts);
+
+          this.featuredProducts = shuffledProducts.slice(0, 12);
+          const discountedProducts = this.shuffle(
+            shuffledProducts.filter((product) => product.discountPercent > 0),
+          );
+          this.latestProductDeals = discountedProducts;
+          this.dealProducts = this.mergeDeals(this.homepageApiDeals, this.latestProductDeals);
+          this.productsError = false;
+          this.loadingProducts = false;
+        },
+        error: () => {
+          this.productsError = this.featuredProducts.length === 0;
+          this.loadingProducts = false;
+        },
+      });
+  }
+
+  private getDisplayableProducts(products: Product[] | undefined): Product[] {
+    return Array.isArray(products)
+      ? products
+          .map((product) => ({
+            ...product,
+            productVariations: product.productVariations ?? product.productVariation ?? [],
+          }))
+          .filter((product) => this.canDisplayProduct(product))
+      : [];
+  }
+
+  private canDisplayProduct(product: Product): boolean {
+    return Boolean(
+      product?.productId &&
+        product.subCategory?.categoryName &&
+        product.subCategory?.name &&
+        Array.isArray(product.imageUrls) &&
+        product.imageUrls.length > 0 &&
+        Array.isArray(product.productVariations) &&
+        product.productVariations.length > 0,
     );
   }
 
-  // Function to show the next set of products
-  nextDeal1() {
-    // If we are not at the end, move to the next set of products
-    if (
-      this.currentIndex1 + this.visibleCount1 <
-      this.blockbusterDeals.length
-    ) {
-      this.currentIndex1 += this.visibleCount1;
-    } else {
-      // If at the end, loop back to the start
-      this.currentIndex1 = 0;
+  private isInStock(product: Product): boolean {
+    const variations = product.productVariations ?? product.productVariation;
+    if (Array.isArray(variations) && variations.length > 0) {
+      return variations.some((variation) => Number(variation.quantity) > 0);
     }
+    if (typeof product.inStock === 'boolean') {
+      return product.inStock;
+    }
+    return Number(product.allQuantity) > 0;
   }
 
-  // Function to show the previous set of products
-  prevDeal1() {
-    // If we are not at the beginning, move to the previous set of products
-    if (this.currentIndex1 - this.visibleCount1 >= 0) {
-      this.currentIndex1 -= this.visibleCount1;
-    } else {
-      // If at the beginning, loop to the end
-      this.currentIndex1 = this.blockbusterDeals.length - this.visibleCount1;
-    }
+  private mergeDeals(preferredDeals: Product[], additionalDeals: Product[]): Product[] {
+    const deals = [...preferredDeals, ...additionalDeals].filter((product) => product.discountPercent > 0);
+    return deals
+      .filter((product, index) => deals.findIndex((candidate) => candidate.productId === product.productId) === index)
+      .slice(0, 8);
   }
 
-  notify() {
-    this.notificationService.showNotification(
-      `Hello ${this.username} 👋`,
-      'Welcome to My Website E-commerce!'
-    );
-    console.log('Notification sent');
+  private shuffle<T>(items: T[]): T[] {
+    const shuffled = [...items];
+    for (let index = shuffled.length - 1; index > 0; index--) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+    }
+    return shuffled;
   }
 }

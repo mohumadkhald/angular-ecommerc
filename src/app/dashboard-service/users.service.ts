@@ -1,6 +1,6 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { AuthService } from '../service/auth.service';
 import { ConfigService } from '../service/config.service';
 import { DashboardService } from './dashboard.service';
@@ -21,10 +21,13 @@ export class UsersService {
     this.apiUrl = configService.getApiUri();
   }
 
-  getUsers(page: number, pageSize: number): Observable<any> {
-    const url = `${this.apiUrl}/users?page=${page}&pageSize=${pageSize}`;
+  getUsers(page: number, pageSize: number, search: string = ''): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page)
+      .set('pageSize', pageSize)
+      .set('search', search);
 
-    return this.http.get<any>(url).pipe(
+    return this.http.get<any>(`${this.apiUrl}/users`, { params }).pipe(
       tap((response) => {
         return response;
       })

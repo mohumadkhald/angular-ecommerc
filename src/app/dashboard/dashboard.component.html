@@ -3,48 +3,222 @@
   <div style="width: 200px; margin-top: 20px;" class="spinner-message">Loading, please wait...</div>
 </div>
 <!-- app.component.html or main layout file -->
-<div class="layout" *ngIf="auth() && !loading">
-  <app-sidebar *ngIf="!showStats"></app-sidebar>
+<div class="layout" *ngIf="auth() && !loading" [attr.data-palette]="dashboardPalette" [attr.data-mode]="dashboardMode"
+  [attr.data-gradient-hero]="gradientTargets.hero" [attr.data-gradient-sections]="gradientTargets.sections"
+  [attr.data-gradient-buttons]="gradientTargets.buttons" [attr.data-gradient-cards]="gradientTargets.cards"
+  [attr.data-gradient-sidebar]="gradientTargets.sidebar" [attr.data-gradient-page]="gradientTargets.page"
+  [style.--theme-accent]="themeService.accentColor"
+  [style.--theme-accent-contrast]="themeService.accentContrast"
+  [style.--theme-gradient]="themeService.gradient"
+  [style.--dashboard-accent]="themeService.accentColor"
+  [style.--dashboard-gradient]="themeService.gradient">
+  <app-sidebar [class.mobile-open]="mobileMenuOpen" [mobileMenuOpen]="mobileMenuOpen"
+    (mobileMenuOpenChange)="mobileMenuOpen = $event"></app-sidebar>
   <div class="content">
-    <div class="container home-stats text-center" *ngIf="showStats">
-      <h1 class="text-center">Dashboard</h1>
-      <div class="row">
+    <div class="dashboard-floating-controls" role="group" [attr.aria-label]="languageService.t('dashboardControls.label')">
+      <button type="button" class="dashboard-control-button navigation-control-button" (click)="toggleMobileMenu()"
+        [attr.aria-expanded]="mobileMenuOpen" aria-controls="dashboard-navigation-links"
+        [attr.aria-label]="languageService.t(mobileMenuOpen ? 'dashboard.hideNavigation' : 'dashboard.showNavigation')"
+        [title]="languageService.t(mobileMenuOpen ? 'dashboard.hideNavigation' : 'dashboard.showNavigation')">
+        <i class="fa-solid" [class.fa-bars]="!mobileMenuOpen" [class.fa-xmark]="mobileMenuOpen" aria-hidden="true"></i>
+        <span>{{ languageService.t(mobileMenuOpen ? 'dashboard.hideNavigation' : 'dashboard.showNavigation') }}</span>
+      </button>
+      <button type="button" class="dashboard-control-button" (click)="toggleDashboardMode()"
+        [attr.aria-label]="languageService.t('dashboardControls.themeToggle')"
+        [title]="languageService.t(dashboardMode === 'dark' ? 'dashboard.lightMode' : 'dashboard.darkMode')">
+        <i class="fa-solid" [class.fa-sun]="dashboardMode === 'dark'" [class.fa-moon]="dashboardMode === 'light'" aria-hidden="true"></i>
+        <span>{{ languageService.t(dashboardMode === 'dark' ? 'dashboard.lightMode' : 'dashboard.darkMode') }}</span>
+      </button>
+      <button type="button" class="dashboard-control-button" (click)="toggleDashboardLanguage()"
+        [attr.aria-label]="dashboardLanguageButtonAriaLabel" [title]="dashboardLanguageButtonAriaLabel">
+        <i class="fa-solid fa-language" aria-hidden="true"></i>
+        <span>{{ dashboardLanguageButtonLabel }}</span>
+      </button>
+    </div>
+    <div class="container home-stats admin-overview" *ngIf="showStats">
+      <section class="admin-welcome">
+        <div>
+          <p class="admin-eyebrow">{{ languageService.t('dashboard.adminOverview') }}</p>
+          <h1>{{ languageService.t('dashboard.welcome') }}</h1>
+          <p class="admin-welcome-copy">{{ languageService.t('dashboard.overviewSubtitle') }}</p>
+        </div>
+        <nav class="admin-quick-actions" [attr.aria-label]="languageService.t('dashboard.quickActions')">
+          <a routerLink="products"><i class="fa fa-plus" aria-hidden="true"></i>{{ languageService.t('dashboard.addProduct') }}</a>
+          <a routerLink="orders"><i class="fa fa-shopping-bag" aria-hidden="true"></i>{{ languageService.t('dashboard.manageOrders') }}</a>
+          <a routerLink="coupons"><i class="fa fa-ticket" aria-hidden="true"></i>{{ languageService.t('dashboard.manageCoupons') }}</a>
+          <button type="button" (click)="refreshDashboard()"><i class="fa fa-refresh" aria-hidden="true"></i>{{ languageService.t('dashboard.refreshNow') }}</button>
+          <button type="button" (click)="exportDashboardSummary()"><i class="fa fa-download" aria-hidden="true"></i>{{ languageService.t('dashboard.exportSummary') }}</button>
+          <button type="button" (click)="settingsOpen = !settingsOpen" [attr.aria-expanded]="settingsOpen"><i class="fa fa-sliders" aria-hidden="true"></i>{{ languageService.t('dashboard.settings') }}</button>
+        </nav>
+      </section>
+      <section *ngIf="settingsOpen" class="dashboard-settings" [attr.aria-label]="languageService.t('dashboard.settings')">
+        <div class="dashboard-settings-heading">
+          <div>
+            <h2>{{ languageService.t('dashboard.settings') }}</h2>
+            <p>{{ languageService.t('dashboard.settingsDescription') }}</p>
+          </div>
+          <span *ngIf="lastRefreshedAt">{{ languageService.t('dashboard.lastRefreshed') }} {{ lastRefreshedAt | date: 'short' }}</span>
+        </div>
+        <div class="dashboard-settings-options">
+          <label><input type="checkbox" [(ngModel)]="dashboardSections.catalog" (change)="saveDashboardPreferences()">{{ languageService.t('dashboard.showCatalogStats') }}</label>
+          <label><input type="checkbox" [(ngModel)]="dashboardSections.financial" (change)="saveDashboardPreferences()">{{ languageService.t('dashboard.showFinancialStats') }}</label>
+          <label class="refresh-setting">
+            {{ languageService.t('dashboard.autoRefresh') }}
+            <select [value]="refreshIntervalMinutes" (change)="setRefreshInterval($any($event.target).value)">
+              <option value="0">{{ languageService.t('dashboard.refreshOff') }}</option>
+              <option value="1">{{ languageService.t('dashboard.refreshOneMinute') }}</option>
+              <option value="5">{{ languageService.t('dashboard.refreshFiveMinutes') }}</option>
+              <option value="15">{{ languageService.t('dashboard.refreshFifteenMinutes') }}</option>
+            </select>
+          </label>
+        </div>
+        <div class="theme-settings">
+          <fieldset class="theme-settings-group">
+            <legend>{{ languageService.t('dashboard.themePalette') }}</legend>
+            <div class="theme-palette-options">
+              <button
+                *ngFor="let palette of themePalettes"
+                type="button"
+                class="theme-palette-option"
+                [class.selected]="dashboardPalette === palette.value"
+                [attr.aria-pressed]="dashboardPalette === palette.value"
+                (click)="setDashboardPalette(palette.value)"
+              >
+                <span class="theme-swatch" [attr.data-palette]="palette.value" aria-hidden="true"></span>
+                <span>{{ languageService.t(palette.label) }}</span>
+              </button>
+            </div>
+            <label class="custom-theme-color">
+              <span>{{ languageService.t('dashboard.customThemeColor') }}</span>
+              <input type="color" [value]="customThemeColor" (input)="setCustomThemeColor($any($event.target).value)" [attr.aria-label]="languageService.t('dashboard.customThemeColor')">
+              <span class="custom-theme-color-value">{{ customThemeColor }}</span>
+            </label>
+            <div class="gradient-settings">
+              <label>
+                <input type="checkbox" [ngModel]="gradientEnabled" (ngModelChange)="gradientEnabled = $event; saveDashboardPreferences()">
+                <span>{{ languageService.t('dashboard.gradientEnabled') }}</span>
+              </label>
+              <label class="gradient-count-setting">
+                <span>{{ languageService.t('dashboard.gradientColorCount') }}</span>
+                <select [value]="gradientColorCount" [disabled]="!gradientEnabled" (change)="setDashboardGradientColorCount($any($event.target).value)">
+                  <option value="2">{{ languageService.t('dashboard.gradientTwoColors') }}</option>
+                  <option value="3">{{ languageService.t('dashboard.gradientThreeColors') }}</option>
+                  <option value="4">{{ languageService.t('dashboard.gradientFourColors') }}</option>
+                </select>
+              </label>
+              <label class="gradient-direction-setting">
+                <span>{{ languageService.t('dashboard.gradientDirection') }}</span>
+                <select [value]="gradientDirection" [disabled]="!gradientEnabled" (change)="setDashboardGradientDirection($any($event.target).value)">
+                  <option *ngFor="let direction of gradientDirections" [value]="direction.value">{{ languageService.t(direction.label) }}</option>
+                </select>
+              </label>
+            </div>
+            <div class="gradient-targets">
+              <span class="gradient-targets-title">{{ languageService.t('dashboard.gradientApplyTo') }}</span>
+              <label class="gradient-target-all"><input type="checkbox" [checked]="allGradientTargetsEnabled" [disabled]="!gradientEnabled" (change)="setAllGradientTargets($any($event.target).checked)">{{ languageService.t('dashboard.gradientAll') }}</label>
+              <div class="gradient-target-options">
+                <label><input type="checkbox" [(ngModel)]="gradientTargets.hero" [disabled]="!gradientEnabled" (ngModelChange)="saveDashboardPreferences()">{{ languageService.t('dashboard.gradientHero') }}</label>
+                <label><input type="checkbox" [(ngModel)]="gradientTargets.sections" [disabled]="!gradientEnabled" (ngModelChange)="saveDashboardPreferences()">{{ languageService.t('dashboard.gradientSections') }}</label>
+                <label><input type="checkbox" [(ngModel)]="gradientTargets.buttons" [disabled]="!gradientEnabled" (ngModelChange)="saveDashboardPreferences()">{{ languageService.t('dashboard.gradientButtons') }}</label>
+                <label><input type="checkbox" [(ngModel)]="gradientTargets.cards" [disabled]="!gradientEnabled" (ngModelChange)="saveDashboardPreferences()">{{ languageService.t('dashboard.gradientCards') }}</label>
+                <label><input type="checkbox" [(ngModel)]="gradientTargets.sidebar" [disabled]="!gradientEnabled" (ngModelChange)="saveDashboardPreferences()">{{ languageService.t('dashboard.gradientSidebar') }}</label>
+                <label><input type="checkbox" [(ngModel)]="gradientTargets.page" [disabled]="!gradientEnabled" (ngModelChange)="saveDashboardPreferences()">{{ languageService.t('dashboard.gradientPage') }}</label>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="theme-settings-group appearance-group">
+            <legend>{{ languageService.t('dashboard.appearance') }}</legend>
+            <div class="appearance-options">
+              <button type="button" [class.selected]="dashboardMode === 'light'" [attr.aria-pressed]="dashboardMode === 'light'" (click)="setDashboardMode('light')">
+                <i class="fa fa-sun" aria-hidden="true"></i>{{ languageService.t('dashboard.lightMode') }}
+              </button>
+              <button type="button" [class.selected]="dashboardMode === 'dark'" [attr.aria-pressed]="dashboardMode === 'dark'" (click)="setDashboardMode('dark')">
+                <i class="fa fa-moon" aria-hidden="true"></i>{{ languageService.t('dashboard.darkMode') }}
+              </button>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+      <h2 class="admin-section-title">{{ languageService.t('dashboard.title') }}</h2>
+      <div *ngIf="isSectionVisible('catalog')" class="row">
         <div routerLink="users" class="col-md-4 col-sm-6 col-xs-6">
           <div class="stat st-me changeing">
             <i class="fa fa-users"></i>
-            <div class="inf">Total Members</div>
+            <div class="inf">{{ languageService.t('dashboard.totalUsers') }}</div>
             <span><a routerLink="users">{{ userCount }}</a></span>
           </div>
         </div>
         <div routerLink="categories" class="col-md-4 col-sm-6 col-xs-6">
           <div class="stat st-it changeing">
             <i class="fa fa-tag"></i>
-            <div class="inf">Total Categories</div>
+            <div class="inf">{{ languageService.t('dashboard.totalCategories') }}</div>
             <span><a routerLink="categories">{{ catsCount }}</a></span>
           </div>
         </div>
         <div routerLink="subcategories" class="col-md-4 col-sm-6 col-xs-6">
           <div class="stat st-it changeing">
             <i class="fa fa-tag"></i>
-            <div class="inf">Total SubCategories</div>
+            <div class="inf">{{ languageService.t('dashboard.totalSubCategories') }}</div>
             <span><a routerLink="subcategories">{{ subCatsCount }}</a></span>
           </div>
         </div>
         <div routerLink="products" class="col-md-4 col-sm-6 col-xs-6">
           <div class="stat st-co changeing">
             <i class="fa fa-comment"></i>
-            <div class="inf">Total Products</div>
+            <div class="inf">{{ languageService.t('dashboard.totalProducts') }}</div>
             <span><a routerLink="products" >{{ prodsCount }}</a></span>
           </div>
         </div>
         <div routerLink="orders" class="col-md-4 col-xs-6">
           <div class="stat st-it changeing">
             <i class="fa fa-tag"></i>
-            <div class="inf">Total Orders</div>
+            <div class="inf">{{ languageService.t('dashboard.totalOrders') }}</div>
             <span><a routerLink="orders">{{ ordersCount }}</a></span>
           </div>
         </div>
       </div>
+
+      <!-- Admin Dashboard Stats -->
+      <div *ngIf="adminStats && isSectionVisible('financial')" class="row mt-4">
+        <div class="col-md-4 col-sm-6 col-xs-6">
+          <div class="stat st-me changeing">
+            <i class="fa fa-usd" aria-hidden="true"></i>
+            <div class="inf">{{ languageService.t('dashboard.totalRevenue') }}</div>
+            <span>{{ adminStats.totalRevenue | currency: 'USD': 'symbol': '1.2-2' }}</span>
+          </div>
+        </div>
+        <div class="col-md-4 col-sm-6 col-xs-6">
+          <a class="order-status-stat" [routerLink]="['/dashboard/orders']" [queryParams]="{ status: 'PENDING' }"
+            [attr.aria-label]="languageService.t('dashboard.pendingOrders')">
+            <div class="stat st-co changeing">
+              <i class="fa fa-hourglass-half" aria-hidden="true"></i>
+              <div class="inf">{{ languageService.t('dashboard.pendingOrders') }}</div>
+              <span>{{ adminStats.pendingOrders }}</span>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4 col-sm-6 col-xs-6">
+          <a class="order-status-stat" [routerLink]="['/dashboard/orders']" [queryParams]="{ status: 'DELIVERED' }"
+            [attr.aria-label]="languageService.t('dashboard.completedOrders')">
+            <div class="stat st-it changeing">
+              <i class="fa fa-check-circle" aria-hidden="true"></i>
+              <div class="inf">{{ languageService.t('dashboard.completedOrders') }}</div>
+              <span>{{ adminStats.completedOrders }}</span>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4 col-sm-6 col-xs-6">
+          <a class="order-status-stat" [routerLink]="['/dashboard/orders']" [queryParams]="{ status: 'CANCELED' }"
+            [attr.aria-label]="languageService.t('dashboard.cancelledOrders')">
+            <div class="stat st-me changeing">
+              <i class="fa fa-ban" aria-hidden="true"></i>
+              <div class="inf">{{ languageService.t('dashboard.cancelledOrders') }}</div>
+              <span>{{ adminStats.cancelledOrders }}</span>
+            </div>
+          </a>
+        </div>
+      </div>
+
 
     </div>
     <router-outlet *ngIf="!showStats"></router-outlet>

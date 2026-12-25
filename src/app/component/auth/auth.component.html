@@ -1,14 +1,13 @@
 <div *ngIf="loading" class="spinner-container">
   <mat-spinner></mat-spinner>
-  <div class="spinner-message">Loading, please wait...</div>
+  <div class="spinner-message">{{ languageService.t('auth.loadingPleaseWait') }}</div>
 </div>
 
-<!-- The container needs to be visible for @ViewChild -->
-<div *ngIf="!loading" class="container" #container>
+<div *ngIf="!loading" class="container" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'" [class.right-panel-active]="isRegisterView">
   <!-- Sign Up Form -->
   <div class="form-container sign-up-container">
     <form [formGroup]="registerForm" (ngSubmit)="register()">
-      <h1>Create Account</h1>
+      <h1>{{ languageService.t('auth.createAccount') }}</h1>
 
       <div class="social-container">
         <a (click)="initiateGoogleLogin()" class="social google"><i class="fab fa-google-plus-g"></i></a>
@@ -16,11 +15,11 @@
         <a href="#" class="social in"><i class="fab fa-linkedin-in"></i></a>
       </div>
 
-      <span>or use your email for registration</span>
+      <span>{{ languageService.t('auth.orUseEmail') }}</span>
 
       <div style="display: grid; grid-template-columns: auto auto; gap: 10px">
-        <input type="text" placeholder="First Name" formControlName="firstName" />
-        <input type="text" placeholder="Last Name" formControlName="lastName" />
+        <input type="text" dir="auto" [placeholder]="languageService.t('auth.firstName')" formControlName="firstName" />
+        <input type="text" dir="auto" [placeholder]="languageService.t('auth.lastName')" formControlName="lastName" />
       </div>
       <div style="display: grid; grid-template-columns: auto auto; gap: 10px">
         <div *ngIf="formErrors['firstname']" class="text-danger">
@@ -29,81 +28,81 @@
         <div
           *ngIf="registerForm.controls['firstName'].invalid && (registerForm.controls['firstName'].dirty || registerForm.controls['firstName'].touched)"
           class="error">
-          <div *ngIf="registerForm.controls['firstName'].errors?.['required']">First Name is required.</div>
-          <div *ngIf="registerForm.controls['firstName'].errors?.['trimmed']">First Name cannot start or end with
-            spaces.</div>
+          <div *ngIf="registerForm.controls['firstName'].errors?.['required']">{{ languageService.t('auth.firstName') }} {{ languageService.t('common.required') }}</div>
+          <div *ngIf="registerForm.controls['firstName'].errors?.['trimmed']">{{ languageService.t('auth.firstName') }} {{ languageService.t('common.noSpaces') }}</div>
           <div
             *ngIf="!registerForm.controls['firstName'].errors?.['trimmed'] && registerForm.controls['firstName'].errors?.['pattern']">
-            First Name must be at least 3 characters long and cannot contain numbers.
+            {{ languageService.t('auth.firstName') }} {{ languageService.t('common.min3Chars') }}.
           </div>
         </div>
 
         <div
           *ngIf="registerForm.controls['lastName'].invalid && (registerForm.controls['lastName'].dirty || registerForm.controls['lastName'].touched)"
           class="error">
-          <div *ngIf="registerForm.controls['lastName'].errors?.['required']">Last Name is required.</div>
-          <div *ngIf="registerForm.controls['lastName'].errors?.['trimmed']">Last Name cannot start or end with spaces.
+          <div *ngIf="registerForm.controls['lastName'].errors?.['required']">{{ languageService.t('auth.lastName') }} {{ languageService.t('common.required') }}</div>
+          <div *ngIf="registerForm.controls['lastName'].errors?.['trimmed']">{{ languageService.t('auth.lastName') }} {{ languageService.t('common.noSpaces') }}.
           </div>
           <div
             *ngIf="!registerForm.controls['lastName'].errors?.['trimmed'] && registerForm.controls['lastName'].errors?.['pattern']">
-            Last Name must be at least 3 characters long and cannot contain numbers.
+            {{ languageService.t('auth.lastName') }} {{ languageService.t('common.min3Chars') }}.
           </div>
         </div>
         <div *ngIf="formErrors['lastname']" class="text-danger">
           {{ formErrors['lastname'] }}
         </div>
       </div>
-      <input type="email" placeholder="Email" formControlName="email" />
+      <input type="email" dir="ltr" [placeholder]="languageService.t('auth.email')" formControlName="email" />
       <div
         *ngIf="registerForm.controls['email'].invalid && (registerForm.controls['email'].dirty || registerForm.controls['email'].touched)"
         class="error">
-        <div *ngIf="registerForm.controls['email'].errors?.['required']">Email is required.</div>
-        <div *ngIf="registerForm.controls['email'].errors?.['pattern']">Email should be valid.</div>
+        <div *ngIf="registerForm.controls['email'].errors?.['required']">{{ languageService.t('auth.email') }} {{ languageService.t('common.required') }}</div>
+        <div *ngIf="registerForm.controls['email'].errors?.['pattern']">{{ languageService.t('auth.email') }} {{ languageService.t('common.validEmail') }}</div>
       </div>
       <div *ngIf="formErrors['email']" class="text-danger">
         {{ formErrors['email'] }}
       </div>
-      <input type="password" placeholder="Password" formControlName="password" />
+      <input type="password" dir="ltr" [placeholder]="languageService.t('auth.password')" formControlName="password" />
       <div
         *ngIf="registerForm.controls['password'].invalid && (registerForm.controls['password'].dirty || registerForm.controls['password'].touched)"
         class="error">
-        <div *ngIf="registerForm.controls['password'].errors?.['required']">Password is required.</div>
-        <div *ngIf="registerForm.controls['password'].errors?.['pattern']">Password must contain at least one digit, one
-          lowercase and one uppercase letter, and be at least 8 characters long.</div>
+        <div *ngIf="registerForm.controls['password'].errors?.['required']">{{ languageService.t('auth.password') }} {{ languageService.t('common.required') }}</div>
+        <div *ngIf="registerForm.controls['password'].errors?.['pattern']">{{ languageService.t('auth.password') }} {{ languageService.t('common.passwordPattern') }}</div>
       </div>
       <div *ngIf="formErrors['password']" class="text-danger">
         {{ formErrors['password'] }}
       </div>
       <select id="gender" formControlName="gender" required>
-        <option value="" disabled selected>Select your gender</option>
-        <option value="male">Male</option>
-        <option value="female">Female</option>
+        <option value="" disabled selected>{{ languageService.t('auth.selectGender') }}</option>
+        <option value="male">{{ languageService.t('auth.male') }}</option>
+        <option value="female">{{ languageService.t('auth.female') }}</option>
       </select>
       <div
         *ngIf="registerForm.controls['gender'].invalid && (registerForm.controls['gender'].dirty || registerForm.controls['gender'].touched)"
         class="error">
-        <div *ngIf="registerForm.controls['gender'].errors?.['required']">Gender is required.</div>
+        <div *ngIf="registerForm.controls['gender'].errors?.['required']">{{ languageService.t('auth.selectGender') }} {{ languageService.t('common.required') }}</div>
       </div>
       <div *ngIf="formErrors['gender']" class="text-danger">
         {{ formErrors['gender'] }}
       </div>
 
       <select id="role" formControlName="role" required>
-        <option value="" disabled selected>Select your role</option>
-        <option value="USER">User</option>
-        <option value="SELLER">Seller</option>
-        <option value="ADMIN">Admin</option>
+        <option value="" disabled selected>{{ languageService.t('auth.selectRole') }}</option>
+        <option value="USER">{{ languageService.t('auth.user') }}</option>
+        <option value="SELLER">{{ languageService.t('auth.seller') }}</option>
       </select>
 
-      <button class="btn btn-success mt-3" type="submit" [disabled]="registerForm.invalid">Sign Up</button>
-      <a class="text-primary toggle" (click)="showSignIn()">Already have an account? Sign In</a>
+      <button class="btn btn-success mt-3" type="submit" [disabled]="registerForm.invalid">{{ languageService.t('auth.signUp') }}</button>
+      <div class="auth-switch">
+        <span>{{ languageService.t('auth.alreadyHaveAccount') }}</span>
+        <button type="button" class="auth-switch-button" (click)="showSignIn()">{{ languageService.t('auth.signIn') }}</button>
+      </div>
     </form>
   </div>
 
   <!-- Sign In Form -->
   <div class="form-container sign-in-container">
     <form [formGroup]="loginForm" (ngSubmit)="login()">
-      <h1>Sign in</h1>
+      <h1>{{ languageService.t('auth.signIn') }}</h1>
 
       <div class="social-container">
         <a (click)="initiateGoogleLogin()" class="social google"><i class="fab fa-google-plus-g"></i></a>
@@ -111,35 +110,38 @@
         <a href="#" class="social in"><i class="fab fa-linkedin-in"></i></a>
       </div>
 
-      <span>or use your account</span>
+      <span>{{ languageService.t('auth.orUseAccount') }}</span>
 
-      <input type="email" placeholder="Email" formControlName="email" />
+      <input type="email" dir="ltr" [placeholder]="languageService.t('auth.email')" formControlName="email" />
       <div
         *ngIf="loginForm.controls['email'].invalid && (loginForm.controls['email'].dirty || loginForm.controls['email'].touched)"
         class="error">
-        <div *ngIf="loginForm.controls['email'].errors?.['required']">Email is required.</div>
-        <div *ngIf="loginForm.controls['email'].errors?.['pattern']">Email should be valid.</div>
+        <div *ngIf="loginForm.controls['email'].errors?.['required']">{{ languageService.t('auth.email') }} {{ languageService.t('common.required') }}</div>
+        <div *ngIf="loginForm.controls['email'].errors?.['pattern']">{{ languageService.t('auth.email') }} {{ languageService.t('common.validEmail') }}</div>
       </div>
       <div *ngIf="formErrors['email']" class="text-danger">
         {{ formErrors['email'] }}
       </div>
-      <input type="password" placeholder="Password" formControlName="password" />
+      <input type="password" dir="ltr" [placeholder]="languageService.t('auth.password')" formControlName="password" />
       <div
         *ngIf="loginForm.controls['password'].invalid && (loginForm.controls['password'].dirty || loginForm.controls['password'].touched)"
         class="error">
-        <div *ngIf="loginForm.controls['password'].errors?.['required']">Password is required.</div>
+        <div *ngIf="loginForm.controls['password'].errors?.['required']">{{ languageService.t('auth.password') }} {{ languageService.t('common.required') }}</div>
       </div>
       <div *ngIf="formErrors['password']" class="text-danger">
         {{ formErrors['password'] }}
       </div>
       <div class="remember-me-container">
-        <label class="remember-me-label" for="remember">Remember Me</label>
+        <label class="remember-me-label" for="remember">{{ languageService.t('auth.rememberMe') }}</label>
         <input type="checkbox" id="remember" formControlName="remember" class="remember-me-checkbox">
       </div>
 
-      <a mat-button (click)="openDialog()">Forgot your password?</a>
-      <button type="submit" [disabled]="loginForm.invalid" class="btn btn-primary">Sign In</button>
-      <a class="text-success tggle" (click)="showSignUp()">Sign Up</a>
+      <a mat-button (click)="openDialog()">{{ languageService.t('auth.forgotPassword') }}</a>
+      <button type="submit" [disabled]="loginForm.invalid" class="btn btn-primary">{{ languageService.t('auth.signIn') }}</button>
+      <div class="auth-switch">
+        <span>{{ languageService.t('auth.noAccount') }}</span>
+        <button type="button" class="auth-switch-button" (click)="showSignUp()">{{ languageService.t('auth.signUpLink') }}</button>
+      </div>
     </form>
   </div>
 
@@ -147,14 +149,14 @@
   <div class="overlay-container">
     <div class="overlay">
       <div class="overlay-panel overlay-left">
-        <h1>Welcome Back!</h1>
-        <p>To keep connected, please sign in with your personal info</p>
-        <button class="ghost" (click)="showSignIn()">Sign In</button>
+        <h1>{{ languageService.t('auth.welcomeBack') }}</h1>
+        <p>{{ languageService.t('auth.welcomeBackDesc') }}</p>
+        <button class="ghost" (click)="showSignIn()">{{ languageService.t('auth.signIn') }}</button>
       </div>
       <div class="overlay-panel overlay-right">
-        <h1>Hello, Friend!</h1>
-        <p>Enter your details and start your journey with us</p>
-        <button class="ghost" (click)="showSignUp()">Sign Up</button>
+        <h1>{{ languageService.t('auth.helloFriend') }}</h1>
+        <p>{{ languageService.t('auth.helloFriendDesc') }}</p>
+        <button class="ghost" (click)="showSignUp()">{{ languageService.t('auth.signUp') }}</button>
       </div>
     </div>
   </div>

@@ -20,7 +20,8 @@ import { Title } from '@angular/platform-browser';
 import { CategoryService } from '../../service/category.service';
 import { MatDialog } from '@angular/material/dialog';
 import { EditProductComponent } from '../../component/edit-product /edit-product.component';
-import { forkJoin, map, Observable, tap } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
+import { LanguageService } from '../../service/language.service';
 
 @Component({
   selector: 'app-products',
@@ -51,6 +52,7 @@ export class ProductsComponent implements OnInit {
     maxPrice: 25000,
     colors: [] as string[],
     sizes: [] as string[],
+    discountedOnly: false,
   };
 
   categories: any[] = [];
@@ -60,9 +62,11 @@ export class ProductsComponent implements OnInit {
   currentCategoryImage: any;
   inStockCount: number = 0;
   outOfStockCount: number = 0;
+  stockFilter: 'all' | 'outOfStock' | null = 'all';
   screenWidth: any;
 
   loading: boolean = true;
+  loadError = false;
   products: any = [];
   nameQuery: string = '';
   sortBy = 'createdAt';
@@ -75,6 +79,7 @@ export class ProductsComponent implements OnInit {
   currentPage = 1;
   totalPages: number[] = [];
   selectedProductIds: number[] = [];
+  updatingFeaturedProductIds = new Set<number>();
   countProducts: number = 0;
   discount!: number;
   currentEmailSeller: string = '';
@@ -91,6 +96,7 @@ export class ProductsComponent implements OnInit {
     private authService: AuthService,
     private dashboardComponent: DashboardComponent,
     private dialog: MatDialog,
+    public languageService: LanguageService,
   ) {}
 
   ngOnInit(): void {
@@ -108,6 +114,8 @@ export class ProductsComponent implements OnInit {
       this.filters.sizes = params['sizes']?.split(',') || [];
       this.filters.inStock = params['inStock'] === 'true';
       this.filters.notAvailable = params['notAvailable'] === 'true';
+      this.syncStockFilterFromFilters();
+      this.filters.discountedOnly = params['discountedOnly'] === 'true';
 
       this.currentSortOption = `${this.sortBy}${this.sortDirection
         .charAt(0)
@@ -143,16 +151,22 @@ export class ProductsComponent implements OnInit {
         this.currentSubCat,
         this.nameQuery,
         available,
+        this.filters.discountedOnly,
       )
       .pipe(
         tap((res: PaginatedResponse<Product[]>) => {
-          this.products = res.content;
-          this.currentPage = res.pageable.pageNumber + 1;
+          this.products = Array.isArray(res?.content) ? res.content : [];
+          const responsePage = Number(res?.pageable?.pageNumber);
+          this.currentPage = Number.isInteger(responsePage) && responsePage >= 0
+            ? responsePage + 1
+            : this.currentPage;
           this.totalPages = Array.from(
-            { length: res.totalPages },
+            { length: Math.max(0, Number(res?.totalPages) || 0) },
             (_, i) => i + 1,
           );
-          this.countProducts = res.totalElements;
+          this.countProducts = Number.isFinite(Number(res?.totalElements))
+            ? Number(res.totalElements)
+            : this.products.length;
         }),
         map(() => void 0),
       );
@@ -160,11 +174,105 @@ export class ProductsComponent implements OnInit {
 
   reloadProducts(): void {
     this.loading = true;
+    this.loadError = false;
 
     this.loadProducts$().subscribe({
       next: () => (this.loading = false),
-      error: () => (this.loading = false),
+      error: () => {
+        this.loading = false;
+        this.loadError = true;
+      },
     });
+  }
+
+  get inStockOnPage(): number {
+    return this.products.filter((product: Product) => this.isProductInStock(product)).length;
+  }
+
+  get outOfStockOnPage(): number {
+    return this.products.filter((product: Product) => !this.isProductInStock(product)).length;
+  }
+
+  setStockFilter(filter: 'all' | 'outOfStock'): void {
+    this.stockFilter = filter;
+    this.filters.inStock = false;
+    this.filters.notAvailable = filter === 'outOfStock';
+    this.updateQueryParams({
+      page: 1,
+      inStock: this.filters.inStock,
+      notAvailable: this.filters.notAvailable,
+    });
+  }
+
+  private syncStockFilterFromFilters(): void {
+    if (!this.filters.inStock && this.filters.notAvailable) {
+      this.stockFilter = 'outOfStock';
+    } else if (!this.filters.inStock && !this.filters.notAvailable) {
+      this.stockFilter = 'all';
+    } else {
+      this.stockFilter = null;
+    }
+  }
+
+  getAvailableQuantity(product: Product): number {
+    const variations = product.productVariations ?? product.productVariation;
+    if (Array.isArray(variations) && variations.length > 0) {
+      return variations.reduce((total, variation) => total + Math.max(0, Number(variation.quantity) || 0), 0);
+    }
+
+    const quantity = Number(product.allQuantity);
+    return Number.isFinite(quantity) ? Math.max(0, quantity) : 0;
+  }
+
+  isProductInStock(product: Product): boolean {
+    const variations = product.productVariations ?? product.productVariation;
+    if (Array.isArray(variations) && variations.length > 0) {
+      return this.getAvailableQuantity(product) > 0;
+    }
+    if (typeof product.inStock === 'boolean') {
+      return product.inStock;
+    }
+    return this.getAvailableQuantity(product) > 0;
+  }
+
+  isUpdatingFeaturedProduct(productId: number): boolean {
+    return this.updatingFeaturedProductIds.has(productId);
+  }
+
+  toggleFeaturedOnHome(product: Product): void {
+    const featuredOnHome = !product.featuredOnHome;
+    if (this.isUpdatingFeaturedProduct(product.productId) || (featuredOnHome && !this.isProductInStock(product))) {
+      return;
+    }
+
+    this.updatingFeaturedProductIds.add(product.productId);
+    this.productsService.setFeaturedOnHome(product.productId, featuredOnHome).subscribe({
+      next: () => {
+        product.featuredOnHome = featuredOnHome;
+        this.updatingFeaturedProductIds.delete(product.productId);
+        this.toastService.add(
+          this.languageService.t(featuredOnHome ? 'productManagement.featuredAdded' : 'productManagement.featuredRemoved'),
+          'success',
+        );
+      },
+      error: () => {
+        this.updatingFeaturedProductIds.delete(product.productId);
+        this.toastService.add(this.languageService.t('productManagement.featuredUpdateFailed'), 'error');
+      },
+    });
+  }
+
+  get areAllProductsSelected(): boolean {
+    return this.products.length > 0 && this.products.every((product: Product) =>
+      this.selectedProductIds.includes(product.productId),
+    );
+  }
+
+  get hasPartiallySelectedProducts(): boolean {
+    const selectedOnPage = this.products.filter((product: Product) =>
+      this.selectedProductIds.includes(product.productId),
+    ).length;
+    return selectedOnPage > 0 && selectedOnPage < this.products.length;
   }
 
   /* ================================================= */
@@ -172,6 +280,11 @@ export class ProductsComponent implements OnInit {
   /* ================================================= */
   onSearch(): void {
     this.updateQueryParams({ page: 1, search: this.nameQuery });
+  }
+
+  clearSearch(): void {
+    this.nameQuery = '';
+    this.updateQueryParams({ page: 1, search: null });
   }
 
   onSortChange(value: string): void {
@@ -231,6 +344,7 @@ export class ProductsComponent implements OnInit {
       centered: true,
       backdrop: 'static',
       keyboard: false,
+      windowClass: 'product-add-modal-window',
     });
 
     let added = false; // ⭐ track real add
@@ -245,17 +359,8 @@ export class ProductsComponent implements OnInit {
       (result) => {
         // ✅ Modal closed AFTER add
         if (result === 'added' && added) {
-          forkJoin([
-            this.reloadProducts(),
-            // this.dashboardComponent.fetchProductCount$(),
-          ]).subscribe({
-            next: () => {
-              // ⏱ delay toast after UI updates
-              this.toastService.add('Product added successfully', 'success');
-              this.loading = false;
-            },
-            error: () => (this.loading = false),
-          });
+          this.reloadProducts();
+          this.toastService.add(this.languageService.t('productManagement.added'), 'success');
         } else {
           // ❌ closed without add
           this.loading = false;
@@ -272,6 +377,7 @@ export class ProductsComponent implements OnInit {
     const modalRef = this.modalService.open(EditProductComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'product-editor-modal',
     });
 
     modalRef.componentInstance.product = product;
@@ -306,36 +412,43 @@ export class ProductsComponent implements OnInit {
   }
 
   deleteProduct(prodId: number): void {
-    if (confirm('Are you sure you want to delete this Product?')) {
+    if (confirm(this.languageService.t('productManagement.confirmDelete'))) {
       this.productsService.deleteProduct(prodId).subscribe(
         () => {
           this.products = this.products.filter(
             (product: { productId: number }) => product.productId !== prodId,
           );
+          this.selectedProductIds = this.selectedProductIds.filter((id) => id !== prodId);
+          delete this.selectedProducts[prodId];
+          this.countProducts = Math.max(0, this.countProducts - 1);
+          this.reloadProducts();
+          this.toastService.add(this.languageService.t('productManagement.deleted'), 'success');
           // this.dashboardComponent.fetchProductCount$().subscribe();
         },
-        (error) => {},
+        () => this.toastService.add(this.languageService.t('productManagement.deleteFailed'), 'error'),
       );
     }
   }
   deleteProducts(): void {
     if (this.selectedProductIds.length === 0) {
-      this.toastService.add('Not Selected any Products', 'warning');
+      this.toastService.add(this.languageService.t('productManagement.selectProducts'), 'warning');
     } else {
-      if (confirm('Are you sure you want to delete this products?')) {
+      if (confirm(this.languageService.t('productManagement.confirmDeleteSelected'))) {
+        const deletedCount = this.selectedProductIds.length;
         this.loading = true;
         this.productsService.deleteProducts(this.selectedProductIds).subscribe(
           () => {
-            this.products = this.products.filter(
-              (product: { productId: number }) =>
-                !this.selectedProductIds.includes(product.productId),
-            );
             this.selectedProductIds = []; // Clear the selection
+            this.selectedProducts = {};
+            this.countProducts = Math.max(0, this.countProducts - deletedCount);
             // this.dashboardComponent.fetchProductCount$().subscribe();
-            this.loading = false;
-            this.toastService.add('Products deleted successfully', 'success');
+            this.reloadProducts();
+            this.toastService.add(this.languageService.t('productManagement.deletedSelected'), 'success');
           },
-          (error) => {},
+          () => {
+            this.loading = false;
+            this.toastService.add(this.languageService.t('productManagement.deleteFailed'), 'error');
+          },
         );
       }
     }
@@ -352,18 +465,15 @@ export class ProductsComponent implements OnInit {
   makeDiscount(): void {
     const discountValue = this.discount;
     if (isNaN(discountValue) || discountValue == null) {
-      this.toastService.add('Invalid discount value.', 'warning');
+      this.toastService.add(this.languageService.t('productManagement.invalidDiscount'), 'warning');
       return;
     }
     if (discountValue < 0 || discountValue > 100) {
-      this.toastService.add(
-        'Invalid discount value. It should be between 0 and 100.',
-        'warning',
-      );
+      this.toastService.add(this.languageService.t('productManagement.invalidDiscount'), 'warning');
       return;
     }
     if (this.selectedProductIds.length === 0) {
-      this.toastService.add('Not Selected any Products', 'warning');
+      this.toastService.add(this.languageService.t('productManagement.selectProducts'), 'warning');
       return;
     }
     this.productsService
@@ -371,11 +481,9 @@ export class ProductsComponent implements OnInit {
       .subscribe(
         () => {
           this.reloadProducts(); // Refresh the product list
-          this.toastService.add('Discount applied successfully', 'success');
+          this.toastService.add(this.languageService.t('productManagement.discountApplied'), 'success');
         },
-        (error) => {
-          this.toastService.add(error.message, 'error');
-        },
+        () => this.toastService.add(this.languageService.t('productManagement.discountFailed'), 'error'),
       );
   }
 
@@ -388,49 +496,64 @@ export class ProductsComponent implements OnInit {
   // Toggle all selections
   makeAllSelected(event: Event): void {
     const isChecked = (event.target as HTMLInputElement).checked;
-    this.products.forEach((product: { productId: number }) => {
+    const visibleProductIds = this.products.map((product: Product) => product.productId);
+    this.products.forEach((product: Product) => {
       this.selectedProducts[product.productId] = isChecked;
     });
     if (isChecked) {
-      // Select all product IDs
-      this.selectedProductIds = this.products.map(
-        (product: { productId: number }) => product.productId,
-      );
+      this.selectedProductIds = Array.from(new Set([...this.selectedProductIds, ...visibleProductIds]));
     } else {
-      // Deselect all
-      this.selectedProductIds = [];
+      this.selectedProductIds = this.selectedProductIds.filter((id) => !visibleProductIds.includes(id));
     }
   }
 
   // Toggle individual selection
   toggleProductSelection(productId: number): void {
-    if (this.selectedProductIds.includes(productId)) {
-      // Remove productId if already selected
+    if (this.selectedProducts[productId]) {
+      if (!this.selectedProductIds.includes(productId)) {
+        this.selectedProductIds.push(productId);
+      }
+    } else {
       this.selectedProductIds = this.selectedProductIds.filter(
         (id) => id !== productId,
       );
-    } else {
-      // Add productId to the selected list
-      this.selectedProductIds.push(productId);
     }
   }
 
   openFilterModal() {
     const dialogRef = this.dialog.open(ModelFilterComponent, {
-      width: '400px',
+      width: '560px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      panelClass: 'product-filter-dialog',
       data: {
         categoryTitle: this.categoryTitle,
+        subCategories: this.subCategories ?? [],
+        subCategoryName: this.currentSubCat,
         filters: this.filters,
         colorOptions: this.colorOptions,
         inStockCount: this.inStockCount,
         outOfStockCount: this.outOfStockCount,
+        dashboardTheme: true,
       },
     });
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.filters = { ...this.filters, ...result.filters };
-        this.reloadProducts(); // Re-load products with updated filters
+        this.syncStockFilterFromFilters();
+        this.currentSubCat = result.subCategoryName ?? '';
+        this.updateQueryParams({
+          page: 1,
+          categoryTitle: this.currentSubCat,
+          minPrice: this.filters.minPrice,
+          maxPrice: this.filters.maxPrice,
+          colors: this.filters.colors.join(','),
+          sizes: this.filters.sizes.join(','),
+          inStock: this.filters.inStock,
+          notAvailable: this.filters.notAvailable,
+          discountedOnly: this.filters.discountedOnly,
+        });
       }
     });
   }

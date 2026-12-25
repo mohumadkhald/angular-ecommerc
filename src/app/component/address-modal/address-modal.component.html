@@ -9,7 +9,7 @@
                 <!-- Street -->
                 <div class="col-md-6">
                     <label>Full Street:</label>
-                    <input type="text" placeholder="Enter street" formControlName="street" />
+                    <input type="text" dir="auto" placeholder="Enter street" formControlName="street" />
                     <div class="error-message"
                         *ngIf="addressForm.get('street').invalid && (addressForm.get('street').dirty || addressForm.get('street').touched)">
                         <small class="text-danger" *ngIf="addressForm.get('street').errors.required">Full Street
@@ -19,7 +19,7 @@
 
                 <div class="col-md-6">
                     <label>City:</label>
-                    <input type="text" placeholder="Enter City" formControlName="city" />
+                    <input type="text" dir="auto" placeholder="Enter City" formControlName="city" />
                     <div class="error-message"
                         *ngIf="addressForm.get('city').invalid && (addressForm.get('city').dirty || addressForm.get('city').touched)">
                         <small class="text-danger" *ngIf="addressForm.get('city').errors.required">City Place
@@ -32,7 +32,7 @@
                 <!-- State -->
                 <div class="col-md-6">
                     <label>State:</label>
-                    <input type="text" placeholder="Enter State" formControlName="state" />
+                    <input type="text" dir="auto" placeholder="Enter State" formControlName="state" />
                     <div class="error-message"
                         *ngIf="addressForm.get('state').invalid && (addressForm.get('state').dirty || addressForm.get('state').touched)">
                         <small class="text-danger" *ngIf="addressForm.get('state').errors.required">State Place
@@ -43,7 +43,7 @@
                 <!-- Country -->
                 <div class="col-md-6">
                     <label>Country:</label>
-                    <input type="text" placeholder="Enter Country" formControlName="country" />
+                    <input type="text" dir="auto" placeholder="Enter Country" formControlName="country" />
                     <div class="error-message"
                         *ngIf="addressForm.get('country').invalid && (addressForm.get('country').dirty || addressForm.get('country').touched)">
                         <small class="text-danger" *ngIf="addressForm.get('country').errors.required">Country is

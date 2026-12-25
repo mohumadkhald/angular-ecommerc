@@ -33,7 +33,8 @@ export class ProductsService {
     emailQuery: string,
     subCat: string,
     nameQuery: string,
-    available: any
+    available: any,
+    discountedOnly = false
   ): Observable<any> {
     let params = new HttpParams()
       .set('sortBy', sortBy)
@@ -56,6 +57,9 @@ export class ProductsService {
     if (available !== null) {
       params = params.set('available', available.toString());
     }
+    if (discountedOnly) {
+      params = params.set('discountedOnly', 'true');
+    }
 
     return this.http
       .get<any>(`${this.apiUrl}/products`, { params })
@@ -77,11 +81,10 @@ export class ProductsService {
       Authorization: `Bearer ${this.token}`,
     });
 
-    const params = new HttpParams().set('productIds', productIds.join(','));
+    const params = productIds.map(id => 'productIds=' + id).join('&');
 
-    return this.http.delete<any>(`${this.apiUrl}/products/bulk-delete`, {
+    return this.http.delete<any>(`${this.apiUrl}/products/bulk-delete?${params}`, {
       headers,
-      params,
     });
   }
 
@@ -124,8 +127,21 @@ export class ProductsService {
       Authorization: `Bearer ${this.token}`,
     });
 
-    const url = `${this.apiUrl}/products/setDiscount?productIds=${productIds}&discount=${discount}`;
-    return this.http.patch(url, { headers });
+    const params = productIds.map(id => 'productIds=' + id).join('&') + '&discount=' + discount;
+    return this.http.patch(`${this.apiUrl}/products/setDiscount?${params}`, {}, { headers });
+  }
+
+  setFeaturedOnHome(productId: number, featuredOnHome: boolean): Observable<{ featuredOnHome: boolean }> {
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${this.token}`,
+    });
+    const params = new HttpParams().set('featuredOnHome', featuredOnHome.toString());
+
+    return this.http.patch<{ featuredOnHome: boolean }>(
+      `${this.apiUrl}/products/${productId}/featured-on-home`,
+      {},
+      { headers, params },
+    );
   }
 
   getEmailsSellers(_catId: any) {

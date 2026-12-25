@@ -1,18 +1,25 @@
-<app-header class="header"></app-header>
+<app-header *ngIf="!isDashboardRoute" class="header"></app-header>
 
-<div class="page-wrapper">
+<div class="page-wrapper" [class.admin-shell]="isDashboardRoute">
   <div class="content">
     <router-outlet></router-outlet>
   </div>
-  <app-footer class="footer"></app-footer>
+  <app-footer *ngIf="!isDashboardRoute" class="footer"></app-footer>
 </div>
 
 
-<div *ngIf="toastService.toastMessages.length > 0" class="toast-container">
-  <div *ngFor="let messageObj of toastService.toastMessages" class="toast-message"
-    [ngStyle]="{'background-color': toastService.getMessageColor(messageObj.type)}">
-    {{ messageObj.message }}
-    <button class="exit-toast" (click)="toastService.remove(messageObj.message, messageObj.type)">X</button>
+<div *ngIf="toastService.toastMessages.length > 0" class="toast-container" aria-live="polite">
+  <div *ngFor="let messageObj of toastService.toastMessages"
+    class="toast-message"
+    [ngClass]="'toast-' + messageObj.type"
+    role="status">
+    <span class="toast-icon" aria-hidden="true">
+      {{ messageObj.type === 'success' ? '✓' : messageObj.type === 'warning' ? '!' : '×' }}
+    </span>
+    <span class="toast-text" dir="auto">{{ messageObj.message }}</span>
+    <button type="button" class="exit-toast"
+      aria-label="Close notification"
+      (click)="toastService.remove(messageObj.message, messageObj.type)">×</button>
   </div>
 </div>
 

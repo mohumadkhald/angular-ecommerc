@@ -1,66 +1,161 @@
-<div *ngIf="loading" style="margin: 30vh 40vw" class="spinner-container">
-    <mat-spinner></mat-spinner>
-    <div style="width: 200px; margin-top: 20px;" class="spinner-message">Loading, please wait...</div>
-</div>
-<div *ngIf="product" class="container">
-    <h2 class="text-center animated fadeIn">Product Details</h2>
-    <div class="card mb-4 shadow-sm animated fadeInUp">
-        <div class="row g-0">
+<main class="product-details-page" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+    <div *ngIf="loading" class="details-state" role="status" aria-live="polite">
+        <mat-spinner diameter="38"></mat-spinner>
+        <span>{{ languageService.t('productDetails.loading') }}</span>
+    </div>
 
-            <div class="offset-1 col-md-7">
-                <div class="card-body">
-                    <h3 class="card-title">{{product.productTitle}}</h3>
-                    <p class="card-text"><strong>Price:</strong> ${{product.price}}</p>
-                    <p class="card-text"><strong>Discount:</strong> {{product.discountPercent}}%</p>
-                    <p class="card-text"><strong>Price After Discount:</strong> ${{product.discountPrice}}</p>
-                    <p class="card-text"><strong>Quantity:</strong> {{product.allQuantity}}</p>
-                    <p class="card-text"><strong>Email:</strong> <a
-                            href="mailto:{{product.email}}">{{product.email}}</a></p>
+    <section *ngIf="product && !loading" class="details-content">
+        <header class="details-header">
+            <div class="details-heading">
+                <button type="button" class="back-button" (click)="backToProducts()">
+                    <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                    {{ languageService.t('productDetails.backToProducts') }}
+                </button>
+                <p class="details-eyebrow"><i class="fa fa-box-open" aria-hidden="true"></i>
+                    {{ languageService.t('productDetails.eyebrow') }}</p>
+                <h1>{{ product.productTitle }}</h1>
+                <span class="product-id">{{ languageService.t('productDetails.id') }} #{{ product.productId }}</span>
+            </div>
+            <div class="details-actions">
+                <button type="button" class="action-button action-primary" (click)="onUpdate(product.productId)">
+                    <i class="fa fa-layer-group" aria-hidden="true"></i>
+                    {{ languageService.t('productDetails.manageVariations') }}
+                </button>
+                <button type="button" class="action-button action-danger" (click)="onDelete()">
+                    <i class="fa fa-trash" aria-hidden="true"></i>
+                    {{ languageService.t('productDetails.delete') }}
+                </button>
+            </div>
+        </header>
 
-                    <h5 class="mt-4">Variations</h5>
-                    <ul>
-                        <li *ngFor="let variation of product.productVariation" class="mb-2">
-                            <strong>Color:</strong> {{variation.color}}, <strong>Size:</strong> {{variation.size}},
-                            <strong>Quantity:</strong> {{variation.quantity}}
-                        </li>
-                    </ul>
-
-                    <h5 class="mt-4">Subcategory</h5>
-                    <p><strong>Name:</strong> {{product.subCategory.name}}</p>
-
-                    <div class="mt-4">
-                        <button class="btn btn-primary me-2" (click)="onUpdate(product.productId)">Set
-                            Variations</button>
-                        <button class="btn btn-danger" (click)="onDelete()">Delete</button>
+        <div class="details-layout">
+            <section class="gallery-panel" [attr.aria-label]="languageService.t('productDetails.gallery')">
+                <div class="gallery-heading">
+                    <div>
+                        <p class="section-eyebrow">{{ languageService.t('productDetails.gallery') }}</p>
+                        <h2>{{ languageService.t('productDetails.productImages') }}</h2>
                     </div>
+                    <span class="image-count">{{ images.length }}</span>
                 </div>
-            </div>
-            <div class="col-md-4">
-                <!-- Main Image Container -->
-                <div class="main-image-container position-relative">
-                    <img [src]="mainImage" class="main-image p-3" alt="{{product.productTitle}}">
 
-                    <button (click)="triggerFileInput()" class="btn btn-outline-light btn-sm change-image-btn">
-                        Change Image
+                <div class="main-image-container">
+                    <img *ngIf="mainImage; else emptyImage" [src]="mainImage" [alt]="product.productTitle"
+                        class="product-main-image">
+                    <ng-template #emptyImage>
+                        <div class="image-placeholder">
+                            <i class="fa fa-image" aria-hidden="true"></i>
+                            <span>{{ languageService.t('productDetails.noImage') }}</span>
+                        </div>
+                    </ng-template>
+                    <button type="button" class="change-image-button" (click)="triggerFileInput()">
+                        <i class="fa fa-camera" aria-hidden="true"></i>
+                        {{ languageService.t('productDetails.changeImage') }}
                     </button>
-
-                    <input type="file" #fileInput (change)="onFileSelected($event)" class="d-none">
+                    <input #fileInput type="file" accept="image/*" (change)="onFileSelected($event)" hidden>
                 </div>
 
-                <!-- Other Images -->
-                <div class="other-images mt-3 d-flex flex-wrap gap-2">
-                    <img *ngFor="let img of product.imageUrls; let i = index" [src]="img" class="img-thumbnail"
-                        alt="{{product.productTitle}}" (click)="setMainImage(i)"
-                        [class.selected]="i === getSavedMainImageIndex()">
+                <div *ngIf="images.length" class="image-thumbnails" role="list"
+                    [attr.aria-label]="languageService.t('productDetails.productImages')">
+                    <button type="button" class="thumbnail-button" *ngFor="let img of images; let i = index"
+                        (click)="setMainImage(i)" [class.selected]="i === getSavedMainImageIndex()"
+                        [attr.aria-label]="languageService.t('productDetails.imageNumber') + ' ' + (i + 1)"
+                        [attr.aria-pressed]="i === getSavedMainImageIndex()">
+                        <img [src]="img" [alt]="product.productTitle + ' ' + (i + 1)">
+                    </button>
                 </div>
+            </section>
 
+            <div class="details-information">
+                <section class="information-panel price-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="section-eyebrow">{{ languageService.t('productDetails.pricing') }}</p>
+                            <h2>{{ languageService.t('productDetails.price') }}</h2>
+                        </div>
+                        <span *ngIf="product.discountPercent > 0" class="discount-badge">
+                            -{{ product.discountPercent }}%
+                        </span>
+                    </div>
+                    <div class="price-display">
+                        <strong>${{ product.discountPercent > 0 ? product.discountPrice : product.price }}</strong>
+                        <span *ngIf="product.discountPercent > 0">${{ product.price }}</span>
+                    </div>
+                    <p *ngIf="product.discountPercent > 0" class="discount-note">
+                        {{ languageService.t('productDetails.discountedPrice') }}
+                    </p>
+                </section>
+
+                <section class="metrics-grid" [attr.aria-label]="languageService.t('productDetails.inventory')">
+                    <article class="metric-card metric-stock">
+                        <span class="metric-icon"><i class="fa fa-cubes-stacked" aria-hidden="true"></i></span>
+                        <div><span>{{ languageService.t('productDetails.totalStock') }}</span>
+                            <strong>{{ product.allQuantity }}</strong></div>
+                    </article>
+                    <article class="metric-card metric-sku">
+                        <span class="metric-icon"><i class="fa fa-barcode" aria-hidden="true"></i></span>
+                        <div><span>{{ languageService.t('productDetails.sku') }}</span>
+                            <strong>{{ product.sku || '—' }}</strong></div>
+                    </article>
+                </section>
+
+                <section class="information-panel product-info-panel">
+                    <p class="section-eyebrow">{{ languageService.t('productDetails.productInformation') }}</p>
+                    <h2>{{ languageService.t('productDetails.details') }}</h2>
+                    <dl class="information-list">
+                        <div>
+                            <dt><i class="fa fa-layer-group" aria-hidden="true"></i>{{ languageService.t('productDetails.subcategory') }}</dt>
+                            <dd>{{ product.subCategory?.name || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt><i class="fa fa-envelope" aria-hidden="true"></i>{{ languageService.t('productDetails.seller') }}</dt>
+                            <dd><a *ngIf="product.email" [href]="'mailto:' + product.email">{{ product.email }}</a><span *ngIf="!product.email">—</span></dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="information-panel variations-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="section-eyebrow">{{ languageService.t('productDetails.inventory') }}</p>
+                            <h2>{{ languageService.t('productDetails.variations') }}</h2>
+                        </div>
+                        <span class="variation-count">{{ product.productVariation.length }}</span>
+                    </div>
+
+                    <div *ngIf="product.productVariation.length; else noVariations" class="variation-list">
+                        <article class="variation-card" *ngFor="let variation of product.productVariation">
+                            <span class="variation-color" [class.no-color]="!variation.color || variation.color === 'no_color'"
+                                [style.background-color]="variation.color && variation.color !== 'no_color' ? variation.color : null">
+                                <i *ngIf="!variation.color || variation.color === 'no_color'" class="fa fa-box" aria-hidden="true"></i>
+                            </span>
+                            <div class="variation-description">
+                                <strong>{{ variation.color || languageService.t('productDetails.noColor') }}</strong>
+                                <span>{{ languageService.t('productDetails.size') }}: {{ variation.size || '—' }}</span>
+                            </div>
+                            <div class="variation-quantity" [class.out-of-stock]="variation.quantity <= 0">
+                                <strong>{{ variation.quantity }}</strong>
+                                <span>{{ languageService.t('productDetails.units') }}</span>
+                            </div>
+                        </article>
+                    </div>
+                    <ng-template #noVariations>
+                        <div class="empty-variations">
+                            <i class="fa fa-layer-group" aria-hidden="true"></i>
+                            <span>{{ languageService.t('productDetails.noVariations') }}</span>
+                        </div>
+                    </ng-template>
+                </section>
             </div>
-
         </div>
-    </div>
-</div>
-<div class="cont-notfound" *ngIf="!product && !loading">
-    <div class="text-center">
-        <h1 class="not-found-title"><span class="text-danger">This Product With ID {{productId}} Not Found</span></h1>
-    </div>
-</div>
+    </section>
+
+    <section *ngIf="!product && !loading" class="details-state not-found-state" role="alert">
+        <span class="not-found-icon"><i class="fa fa-box-open" aria-hidden="true"></i></span>
+        <h1>{{ languageService.t('productDetails.notFound') }}</h1>
+        <p>{{ languageService.t('productDetails.notFoundDescription') }} #{{ productId }}</p>
+        <button type="button" class="action-button action-primary" (click)="backToProducts()">
+            <i class="fa fa-arrow-left" aria-hidden="true"></i>
+            {{ languageService.t('productDetails.backToProducts') }}
+        </button>
+    </section>
+</main>

@@ -1,74 +1,118 @@
-<div *ngIf="loading" style="margin: 30vh 50vw" class="spinner-container">
-    <mat-spinner></mat-spinner>
-    <div style="width: 200px; margin-top: 20px;" class="spinner-message">Loading, please wait...</div>
-</div>
-<div *ngIf="auth() && !loading">
-    <h1 class="text-center my-2">Manage Users</h1>
-    <div class="container">
-        <div class="table-responsive">
-            <a class="btn btn-primary mb-3" (click)="open()"><i class="fa fa-plus"></i> Add New User</a>
-            <table *ngIf="users.length > 0; else noUsers"
-                class="main-table table table-striped table-bordered table-hover">
-                <thead class="thead-dark">
+<main *ngIf="auth()" class="users-page">
+    <header class="users-header">
+        <div>
+            <p class="users-eyebrow"><i class="fa fa-users" aria-hidden="true"></i> {{ languageService.t('users.directory') }}</p>
+            <h1>{{ languageService.t('users.manageUsers') }}</h1>
+            <p class="users-subtitle">{{ languageService.t('users.directoryDescription') }}</p>
+        </div>
+        <button type="button" class="users-add-button" (click)="open()">
+            <i class="fa fa-plus" aria-hidden="true"></i>
+            {{ languageService.t('users.addUser') }}
+        </button>
+    </header>
+
+    <section class="users-summary" [attr.aria-label]="languageService.t('users.currentPageCount')">
+        <span class="users-summary-icon"><i class="fa fa-users" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ users.length }}</strong>
+            <span>{{ languageService.t('users.currentPageCount') }}</span>
+        </div>
+    </section>
+
+    <div class="users-search">
+        <label for="users-search-input">{{ languageService.t('users.search') }}</label>
+        <div class="users-search-field">
+            <i class="fa fa-search" aria-hidden="true"></i>
+            <input #userSearch id="users-search-input" type="search" [value]="searchTerm"
+                [placeholder]="languageService.t('users.searchPlaceholder')"
+                [attr.aria-label]="languageService.t('users.search')"
+                (input)="onSearchInput(userSearch.value)">
+        </div>
+    </div>
+
+    <div *ngIf="loading" class="users-state" role="status">
+        <mat-spinner diameter="38"></mat-spinner>
+        <span>{{ languageService.t('users.loading') }}</span>
+    </div>
+
+    <section *ngIf="!loading && loadError" class="users-state users-error" role="alert">
+        <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
+        <p>{{ languageService.t('users.loadFailed') }}</p>
+        <button type="button" class="users-secondary-button" (click)="fetchUsers()">
+            <i class="fa fa-refresh" aria-hidden="true"></i> {{ languageService.t('common.retry') }}
+        </button>
+    </section>
+
+    <section *ngIf="!loading && !loadError" class="users-content">
+        <div *ngIf="users.length > 0" class="users-table-wrapper">
+            <table class="users-table">
+                <thead>
                     <tr>
-                        <th>#ID</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th>Email Verified</th>
-                        <th>Registered Date</th>
-                        <th>Role</th>
-                        <th>Control</th>
+                        <th>{{ languageService.t('users.id') }}</th>
+                        <th>{{ languageService.t('users.username') }}</th>
+                        <th>{{ languageService.t('users.email') }}</th>
+                        <th>{{ languageService.t('users.emailVerified') }}</th>
+                        <th>{{ languageService.t('users.registeredDate') }}</th>
+                        <th>{{ languageService.t('users.role') }}</th>
+                        <th>{{ languageService.t('users.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr *ngFor="let user of users">
-                        <td data-label="ID">{{ user?.id || 'N/A' }}</td>
-                        <td data-label="Username">{{ user?.username || 'N/A' }}</td>
-                        <td data-label="Email">{{ user?.email || 'N/A' }}</td>
-                        <td data-label="Verified">{{ user?.verify ? 'Yes' : 'No' }}</td>
-                        <td data-label="Created">{{ user?.date || 'N/A' }}</td>
-                        <td data-label="Role">{{ user?.role || 'N/A' }}</td>
-
-                        <td>
-                            <button class="btn btn-primary btn-sm mr-1" (click)="detailsUser(user.id)"
-                                aria-label="View Details">
-                                <i class="fa fa-circle-info"></i> Details
+                        <td [attr.data-label]="languageService.t('users.id')">#{{ user?.id ?? user?.userId ?? '—' }}</td>
+                        <td [attr.data-label]="languageService.t('users.username')">
+                            <span class="user-name"><span class="user-avatar"><i class="fa fa-user" aria-hidden="true"></i></span>{{ displayName(user) }}</span>
+                        </td>
+                        <td [attr.data-label]="languageService.t('users.email')">{{ user?.email || '—' }}</td>
+                        <td [attr.data-label]="languageService.t('users.emailVerified')">
+                            <span class="verification-badge" [class.is-verified]="isEmailVerified(user)" [class.is-unverified]="!isEmailVerified(user)">
+                                <i class="fa" [class.fa-check-circle]="isEmailVerified(user)" [class.fa-times-circle]="!isEmailVerified(user)" aria-hidden="true"></i>
+                                {{ languageService.t(isEmailVerified(user) ? 'users.verified' : 'users.notVerified') }}
+                            </span>
+                        </td>
+                        <td [attr.data-label]="languageService.t('users.registeredDate')">{{ user?.date || user?.createdAt || user?.createdDate || '—' }}</td>
+                        <td [attr.data-label]="languageService.t('users.role')"><span class="role-badge">{{ roleLabel(user?.role) }}</span></td>
+                        <td [attr.data-label]="languageService.t('users.actions')" class="users-actions">
+                            <button type="button" class="users-detail-button" (click)="detailsUser(user?.id ?? user?.userId)" [attr.aria-label]="languageService.t('users.viewDetails')">
+                                <i class="fa fa-eye" aria-hidden="true"></i><span>{{ languageService.t('users.viewDetails') }}</span>
                             </button>
-                            <button class="btn btn-success btn-sm mr-1" (click)="edit(user)" aria-label="Edit User">
-                                <i class="fa fa-edit"></i> Edit
-                            </button>
-                            <button class="btn btn-danger btn-sm" (click)="deleteUser(user.id)"
-                                aria-label="Delete User">
-                                <i class="fas fa-trash-alt"></i> Delete
+                            <button type="button" class="users-delete-button" (click)="deleteUser(user?.id ?? user?.userId)" [disabled]="deletingUserId === (user?.id ?? user?.userId)" [attr.aria-label]="languageService.t('users.delete')">
+                                <i class="fa fa-trash" aria-hidden="true"></i><span>{{ languageService.t('users.delete') }}</span>
                             </button>
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
-    </div>
-    <!-- Pagination Component -->
-                <nav class="d-flex justify-content-center mt-3">
-                <ul class="pagination">
-                    <li class="page-item" [class.disabled]="currentPage === 1">
-                        <a class="page-link" (click)="changePage(currentPage - 1)">Previous</a>
-                    </li>
 
-                    <li class="page-item" *ngFor="let page of [].constructor(totalPages); let i = index"
-                        [class.active]="currentPage === i + 1">
-                        <a class="page-link" (click)="changePage(i + 1)">
-                            {{ i + 1 }}
-                        </a>
-                    </li>
-
-                    <li class="page-item" [class.disabled]="currentPage === totalPages">
-                        <a class="page-link" (click)="changePage(currentPage + 1)">Next</a>
-                    </li>
-                </ul>
-            </nav>
-    <ng-template #noUsers>
-        <div class="no-users">
-            <p>No users found. Please add new members.</p>
+        <div *ngIf="users.length === 0" class="users-empty">
+            <span class="users-empty-icon"><i class="fa fa-user-plus" aria-hidden="true"></i></span>
+            <h2>{{ languageService.t(searchTerm.trim() ? 'users.noSearchResults' : 'users.noUsers') }}</h2>
+            <p>{{ languageService.t(searchTerm.trim() ? 'users.noSearchResultsDescription' : 'users.noUsersDescription') }}</p>
+            <button *ngIf="!searchTerm.trim()" type="button" class="users-add-button" (click)="open()">
+                <i class="fa fa-plus" aria-hidden="true"></i> {{ languageService.t('users.addUser') }}
+            </button>
         </div>
-    </ng-template>
-</div>
+
+        <nav *ngIf="totalPages > 1" class="users-pagination" [attr.aria-label]="languageService.t('users.pagination')">
+            <button type="button" class="users-secondary-button" [disabled]="currentPage === 1 || loading" (click)="changePage(currentPage - 1)">
+                <i class="fa" [class.fa-chevron-left]="!languageService.isRTL" [class.fa-chevron-right]="languageService.isRTL" aria-hidden="true"></i>
+                {{ languageService.t('users.previous') }}
+            </button>
+            <ng-container *ngFor="let item of paginationItems">
+                <span *ngIf="item === 'ellipsis'; else pageNumber" class="users-pagination-ellipsis" aria-hidden="true">…</span>
+                <ng-template #pageNumber>
+                    <button type="button" class="users-page-button" [class.is-active]="item === currentPage"
+                        [attr.aria-current]="item === currentPage ? 'page' : null" [disabled]="loading"
+                        (click)="changePageItem(item)">
+                        {{ item }}
+                    </button>
+                </ng-template>
+            </ng-container>
+            <button type="button" class="users-secondary-button" [disabled]="currentPage === totalPages || loading" (click)="changePage(currentPage + 1)">
+                {{ languageService.t('users.next') }}
+                <i class="fa" [class.fa-chevron-right]="!languageService.isRTL" [class.fa-chevron-left]="languageService.isRTL" aria-hidden="true"></i>
+            </button>
+        </nav>
+    </section>
+</main>

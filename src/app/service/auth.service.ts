@@ -6,6 +6,7 @@ import { tap } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { CookieService } from 'ngx-cookie-service';
 import { ExpiredSessionDialogComponent } from '../component/expired-session-dialog/expired-session-dialog.component';
+import { ErrorDialogComponent } from '../component/error-dialog/error-dialog.component';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { UserService } from './user.service';
 import { ConfigService } from './config.service';
@@ -204,6 +205,7 @@ export class AuthService {
         tap((response: any) => {
           if (response && response.token) {
             this.saveToken(response.token);
+            if (response.role) this.saveRole(response.role);
           }
         }),
       );
@@ -230,6 +232,7 @@ export class AuthService {
         tap((response: any) => {
           if (response && response.token) {
             this.saveToken(response.token);
+            if (response.role) this.saveRole(response.role);
             // this.loadProfile().subscribe();
           }
         }),
@@ -279,7 +282,7 @@ export class AuthService {
     const token = this.getToken();
     return this.http
       .post(
-        `${this.baseUrl}/auth/logout`,
+        `${this.baseUrl}/auth/logout/all`,
         {},
         {
           headers: new HttpHeaders({
@@ -360,5 +363,13 @@ export class AuthService {
     });
 
     return dialogRef; // ✅ return it
+  }
+
+  showErrorDialog(message: string): MatDialogRef<ErrorDialogComponent> {
+    const dialogRef = this.dialog.open(ErrorDialogComponent, {
+      width: '400px',
+      data: { message },
+    });
+    return dialogRef;
   }
 }

@@ -1,0 +1,130 @@
+<div class="container mt-4" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>{{ languageService.t('notifications.title') }}</h1>
+    <button *ngIf="unreadCount > 0" class="btn btn-sm btn-outline-primary" (click)="markAllAsRead()">
+      {{ languageService.t('notifications.markAllAsRead') }}
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="text-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">{{ languageService.t('notifications.loading') }}</span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && notifications.length === 0" class="alert alert-info">
+    {{ languageService.t('notifications.noNotifications') }}
+  </div>
+
+  <div class="list-group">
+    <div
+      *ngFor="let notification of notifications"
+      class="list-group-item list-group-item-action"
+      [class.list-group-item-light]="!notification.isRead"
+    >
+      <div class="d-flex w-100 justify-content-between">
+        <div>
+          <h5 class="mb-1">
+            {{ notificationDisplayService.getTitle(notification) }}
+            <span *ngIf="!notification.isRead" class="badge bg-primary">{{ languageService.t('notifications.new') }}</span>
+          </h5>
+          <p class="mb-1">{{ notificationDisplayService.getMessage(notification) }}</p>
+          <small class="text-muted">
+            {{ notification.createdAt | date: 'short' }}
+          </small>
+        </div>
+        <div class="btn-group btn-group-sm">
+          <ng-container *ngIf="notificationDisplayService.getTarget(notification) as target">
+            <a *ngIf="target === 'order'" class="btn btn-primary btn-sm m-2 notification-view-link"
+              [routerLink]="['/orders']"
+              [queryParams]="{ orderId: notificationDisplayService.getOrderId(notification) }"
+              (click)="markAsRead(notification)">
+              <i class="fa fa-receipt" aria-hidden="true"></i>
+              {{ actionLabel(notification) }}
+            </a>
+            <a *ngIf="target === 'product'" class="btn btn-primary btn-sm m-2 notification-view-link"
+              [routerLink]="['/products', notificationDisplayService.getProductId(notification)]"
+              (click)="markAsRead(notification)">
+              <i class="fa fa-box-open" aria-hidden="true"></i>
+              {{ actionLabel(notification) }}
+            </a>
+            <a *ngIf="target === 'issue'" class="btn btn-primary btn-sm m-2 notification-view-link"
+              [routerLink]="['/my-issues']"
+              [queryParams]="{ issueId: notificationDisplayService.getIssueId(notification) }"
+              (click)="markAsRead(notification)">
+              <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
+              {{ actionLabel(notification) }}
+            </a>
+            <button *ngIf="target === 'coupon'" type="button"
+              class="btn btn-primary btn-sm m-2 notification-view-link" (click)="openCouponDetails(notification)">
+              <i class="fa fa-ticket" aria-hidden="true"></i>
+              {{ actionLabel(notification) }}
+            </button>
+          </ng-container>
+          <button
+            *ngIf="!notification.isRead"
+            class="btn btn-outline-secondary m-2"
+            (click)="markAsRead(notification)"
+            [attr.title]="languageService.t('notifications.markAsRead')"
+            [attr.aria-label]="languageService.t('notifications.markAsRead')"
+          >
+            <i class="fa fa-check"></i>
+          </button>
+          <button
+            class="btn btn-outline-danger m-2"
+            (click)="deleteNotification(notification)"
+            [attr.title]="languageService.t('notifications.delete')"
+            [attr.aria-label]="languageService.t('notifications.delete')"
+          >
+            <i class="fa fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="selectedCouponNotification" class="coupon-details-backdrop" (click)="closeCouponDetails()">
+    <section class="coupon-details-modal" role="dialog" aria-modal="true"
+      [attr.aria-label]="languageService.t('notifications.couponDetailsTitle')" (click)="$event.stopPropagation()">
+      <header class="coupon-details-header">
+        <div>
+          <span>{{ languageService.t('notifications.couponGiftEyebrow') }}</span>
+          <h2>{{ languageService.t('notifications.couponDetailsTitle') }}</h2>
+        </div>
+        <button type="button" class="btn-close" [attr.aria-label]="languageService.t('notifications.close')" (click)="closeCouponDetails()"></button>
+      </header>
+      <p *ngIf="couponDetailsLoading" role="status">{{ languageService.t('notifications.couponDetailsLoading') }}</p>
+      <div *ngIf="couponDetailsLoadFailed" role="alert">{{ languageService.t('notifications.couponDetailsLoadFailed') }}</div>
+      <ng-container *ngIf="couponDetails as coupon">
+        <div class="coupon-code-row">
+          <div><small>{{ languageService.t('notifications.couponCode') }}</small><code>{{ coupon.code }}</code></div>
+          <button type="button" class="btn btn-outline-primary btn-sm" (click)="copyCouponCode(coupon.code)">
+            <i class="fa-regular fa-copy" aria-hidden="true"></i> {{ languageService.t('notifications.copyCouponCode') }}
+          </button>
+        </div>
+        <p *ngIf="coupon.description">{{ coupon.description }}</p>
+        <div class="coupon-details-grid">
+          <div><small>{{ languageService.t('notifications.discount') }}</small><strong>{{ coupon.discountValue }}{{ coupon.discountType === 'PERCENTAGE' ? '%' : ' USD' }}</strong></div>
+          <div *ngIf="coupon.minOrderAmount != null"><small>{{ languageService.t('notifications.minimumOrder') }}</small><strong>{{ coupon.minOrderAmount | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+          <div *ngIf="coupon.maxDiscountAmount != null"><small>{{ languageService.t('notifications.maximumDiscount') }}</small><strong>{{ coupon.maxDiscountAmount | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+          <div><small>{{ languageService.t('notifications.validUntil') }}</small><strong>{{ coupon.endDate | date:'mediumDate' }}</strong></div>
+        </div>
+      </ng-container>
+    </section>
+  </div>
+
+  <!-- Pagination -->
+  <nav *ngIf="totalPages > 1" class="d-flex justify-content-center mt-3">
+    <ul class="pagination">
+      <li class="page-item" [class.disabled]="page === 0">
+        <button class="page-link" (click)="previousPage()">{{ languageService.t('notifications.previous') }}</button>
+      </li>
+      <li class="page-item disabled">
+        <span class="page-link">{{ languageService.tWithParams('notifications.page', { current: '' + (page + 1), total: '' + totalPages }) }}</span>
+      </li>
+      <li class="page-item" [class.disabled]="page >= totalPages - 1">
+        <button class="page-link" (click)="nextPage()">{{ languageService.t('notifications.next') }}</button>
+      </li>
+    </ul>
+  </nav>
+</div>

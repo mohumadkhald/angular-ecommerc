@@ -1,0 +1,64 @@
+<div class="container mt-4">
+  <h1 class="mb-4">{{ languageService.t('wishlist.title') }}</h1>
+
+  <div *ngIf="loading" class="text-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && wishlistItems.length === 0" class="alert alert-info">
+    {{ languageService.t('wishlist.empty') }}. <a routerLink="/categories/all">{{ languageService.t('common.viewMore') }}</a>
+  </div>
+
+  <div class="row">
+    <div *ngFor="let item of wishlistItems" class="col-md-4 col-sm-6 mb-3">
+      <div class="card h-100">
+        <img
+          [src]="item.imageUrl || 'assets/amz/amazoni1.png'"
+          class="card-img-top"
+          [alt]="item.productTitle"
+          style="height: 200px; object-fit: cover;"
+        >
+        <div class="card-body">
+          <h5 class="card-title text-truncate">{{ item.productTitle }}</h5>
+          <p class="card-text">
+            <strong>${{ item.discountedPrice ?? item.price }}</strong>
+            <span *ngIf="item.discountedPrice != null && item.discountedPrice < item.price" class="text-muted text-decoration-line-through ms-2">
+              ${{ item.price }}
+            </span>
+          </p>
+          <p class="card-text mb-1" *ngIf="item.color">
+            <small>{{ languageService.t('wishlist.color') }}: <strong>{{ item.color }}</strong></small>
+          </p>
+          <p class="card-text mb-1" *ngIf="item.size">
+            <small>{{ languageService.t('wishlist.size') }}: <strong>{{ item.size }}</strong></small>
+          </p>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-primary" (click)="moveToCart(item)">
+              <i class="fa fa-shopping-cart"></i> {{ languageService.t('wishlist.moveToCart') }}
+            </button>
+            <button class="btn btn-sm btn-outline-danger" (click)="removeFromWishlist(item.productId)">
+              <i class="fa fa-trash"></i> {{ languageService.t('wishlist.remove') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <nav *ngIf="totalPages > 1" class="d-flex justify-content-center mt-3">
+    <ul class="pagination">
+      <li class="page-item" [class.disabled]="page === 0">
+        <button class="page-link" (click)="previousPage()">Previous</button>
+      </li>
+      <li class="page-item disabled">
+        <span class="page-link">Page {{ page + 1 }} of {{ totalPages }}</span>
+      </li>
+      <li class="page-item" [class.disabled]="page >= totalPages - 1">
+        <button class="page-link" (click)="nextPage()">Next</button>
+      </li>
+    </ul>
+  </nav>
+</div>

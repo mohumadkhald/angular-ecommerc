@@ -14,7 +14,7 @@ export interface ProductVariation {
   export interface Prod {
     productId: number;
     productTitle: string;
-    imageUrls: [5];
+    imageUrls: string[];
     sku: string | null;
     price: number;
     discountPercent: number;

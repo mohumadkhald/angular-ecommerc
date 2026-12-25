@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewChecked, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../service/auth.service';
 import { ProfileSellerComponent } from '../profile-seller/profile-seller.component';
@@ -9,6 +9,7 @@ import { ProfileAdminComponent } from '../profile-admin/profile-admin.component'
 import { UserService } from '../../service/user.service';
 import { Subscription } from 'rxjs';
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
+import { LanguageService } from '../../service/language.service';
 
 @Component({
   selector: 'app-profile',
@@ -23,19 +24,18 @@ import { MatProgressSpinner } from "@angular/material/progress-spinner";
     MatProgressSpinner
 ],
 })
-export class ProfileComponent implements OnInit, OnDestroy, AfterViewChecked {
+export class ProfileComponent implements OnInit, OnDestroy {
   user: any;
-  private authSubscription!: Subscription;
+  private authSubscription?: Subscription;
+  private profileSubscription?: Subscription;
   loading: boolean = true;
-  private profileLoaded = false;
-  private viewRendered = false;
 
   constructor(
     private authService: AuthService,
     private router: Router,
     private toastService: ToastService,
     private userService: UserService,
-    private cdr: ChangeDetectorRef
+    public languageService: LanguageService
   ) {}
 
   ngOnInit(): void {
@@ -46,6 +46,7 @@ export class ProfileComponent implements OnInit, OnDestroy, AfterViewChecked {
         if (isLoggedIn) {
           this.loadUserProfile();
         } else {
+          this.user = null;
           this.loading = false;
         }
       }
@@ -54,40 +55,31 @@ export class ProfileComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private loadUserProfile(): void {
     this.loading = true;
-    this.userService.loadProfile().subscribe({
+    this.profileSubscription?.unsubscribe();
+    this.profileSubscription = this.userService.loadProfile().subscribe({
       next: (response) => {
         this.user = response;
-        this.profileLoaded = true; // triggers re-render
+        this.loading = false;
       },
       error: (err) => {
         console.error('Failed to load profile:', err);
         this.toastService.add('Failed to load profile', 'error');
+        this.user = null;
         this.loading = false;
       },
     });
   }
 
-
-  ngAfterViewChecked(): void {
-    // Wait until profile data loaded & view rendered once
-    if (this.profileLoaded && !this.viewRendered) {
-      this.viewRendered = true;
-
-      // Delay spinner stop for 5 seconds (to show smooth transition)
-      setTimeout(() => {
-        this.loading = false;
-        this.cdr.detectChanges();
-      }, 200);
-    }
-  }
-
   ngOnDestroy(): void {
-    if (this.authSubscription) {
-      this.authSubscription.unsubscribe();
-    }
+    this.authSubscription?.unsubscribe();
+    this.profileSubscription?.unsubscribe();
   }
 
   auth() {
     return this.authService.isLoggedIn();
+  }
+
+  backToStore(): void {
+    this.router.navigate(['/']);
   }
 }

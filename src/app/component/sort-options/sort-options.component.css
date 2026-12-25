@@ -115,3 +115,39 @@ select {
     margin: 0; /* Remove extra margins */
   }
 }
+
+@media (max-width: 425px) {
+  :host(.product-list-sort) .dropdown-container {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  :host(.product-list-sort) .dropdown-container select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 9px;
+    border: 1px solid #d5dce5;
+    border-radius: 9px;
+    background-color: #fff;
+    color: #334155;
+    font-size: 12px;
+    text-align: start;
+    text-overflow: ellipsis;
+  }
+
+  :host(.product-list-sort) .dropdown-container select:nth-of-type(3) {
+    grid-column: 1 / -1;
+  }
+
+  :host(.product-list-sort) .dropdown-container select:focus-visible {
+    border-color: #e98a21;
+    outline: 3px solid rgba(233, 138, 33, 0.16);
+    outline-offset: 1px;
+  }
+}

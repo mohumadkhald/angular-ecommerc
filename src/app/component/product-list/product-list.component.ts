@@ -32,6 +32,7 @@ import { CapitalizePipe } from '../../pipe/capitalize.pipe';
 import { CategoryService } from '../../service/category.service';
 import { ProductService } from '../../service/product.service';
 import { ToastService } from '../../service/toast.service';
+import { LanguageService } from '../../service/language.service';
 import { AddToCartModalComponent } from '../add-to-cart-modal/add-to-cart-modal.component';
 import { CustomRangeSliderComponent } from '../custom-range-slider/custom-range-slider.component';
 import { ErrorDialogComponent } from '../error-dialog/error-dialog.component';
@@ -89,6 +90,7 @@ export class ProductListComponent implements OnInit {
     notAvailable: true,
     minPrice: 0,
     maxPrice: 250000,
+    discountedOnly: false,
     colors: [] as string[],
     sizes: [] as string[],
   };
@@ -99,6 +101,7 @@ export class ProductListComponent implements OnInit {
   /* -------------------- SORT & PAGINATION -------------------- */
   currentPage = 1;
   totalPages: number[] = [];
+  totalProducts = 0;
   currentElementSizeOption: any = 20;
 
   sortBy = 'createdAt';
@@ -117,7 +120,8 @@ export class ProductListComponent implements OnInit {
     private titleService: Title,
     private dialog: MatDialog,
     public toastService: ToastService,
-    private authService: AuthService
+    private authService: AuthService,
+    public readonly languageService: LanguageService
   ) { }
 
   /* ========================================================= */
@@ -174,10 +178,16 @@ export class ProductListComponent implements OnInit {
 
   // ------------------- FILTERS -------------------
   private parseFilters(params: ParamMap): void {
-    this.filters.inStock = params.get('inStock') === 'true';
-    this.filters.notAvailable = params.get('notAvailable') === 'true';
-    this.filters.minPrice = Number(params.get('minPrice')) || 0;
-    this.filters.maxPrice = Number(params.get('maxPrice')) || 250000;
+    const inStock = params.get('inStock');
+    const notAvailable = params.get('notAvailable');
+    const minPrice = params.get('minPrice');
+    const maxPrice = params.get('maxPrice');
+
+    this.filters.inStock = inStock === null || inStock === 'true';
+    this.filters.notAvailable = notAvailable === null || notAvailable === 'true';
+    this.filters.minPrice = minPrice === null || !Number.isFinite(Number(minPrice)) ? 0 : Number(minPrice);
+    this.filters.maxPrice = maxPrice === null || !Number.isFinite(Number(maxPrice)) ? 250000 : Number(maxPrice);
+    this.filters.discountedOnly = params.get('discountedOnly') === 'true';
 
     this.filters.colors = this.parseCommaSeparated(params.get('colors'));
     this.filters.sizes = this.parseCommaSeparated(params.get('sizes'));
@@ -274,22 +284,23 @@ export class ProductListComponent implements OnInit {
         this.currentElementSizeOption,
         this.filters.colors,
         this.filters.sizes,
-        available
+        available,
+        this.filters.discountedOnly
       )
       .subscribe({
         next: (response: any) => {
           const products = response?.content || [];
 
           this.products = products;
-          this.currentPage = response.pageable.pageNumber + 1;
+          this.totalProducts = response?.totalElements ?? products.length;
+          this.currentPage = (response?.pageable?.pageNumber ?? this.currentPage - 1) + 1;
           this.totalPages = Array.from(
-            { length: response.totalPages },
+            { length: response?.totalPages ?? 0 },
             (_, i) => i + 1
           );
 
-          // Stock counts
-          this.inStockCount = products.filter(
-            (p: { inStock: any }) => p.inStock
+          this.inStockCount = products.filter((product: Product) =>
+            ProductCardComponent.hasAvailableStock(product)
           ).length;
           this.outOfStockCount = products.length - this.inStockCount;
 
@@ -300,6 +311,7 @@ export class ProductListComponent implements OnInit {
         },
         error: () => {
           this.products = [];
+          this.totalProducts = 0;
           this.inStockCount = 0;
           this.outOfStockCount = 0;
           this.isloading = false;
@@ -376,6 +388,10 @@ export class ProductListComponent implements OnInit {
     });
   }
 
+  onDiscountedOnlyChange(): void {
+    this.updateQueryParams({ discountedOnly: this.filters.discountedOnly, page: 1 });
+  }
+
   onPageChange(page: number) {
     this.updateQueryParams({ page });
   }
@@ -422,6 +438,15 @@ export class ProductListComponent implements OnInit {
   onResize() { }
 
   onPriceRangeChange() {
+    const minPrice = Number.isFinite(Number(this.filters.minPrice))
+      ? Math.min(250000, Math.max(0, Number(this.filters.minPrice)))
+      : 0;
+    const maxPrice = Number.isFinite(Number(this.filters.maxPrice))
+      ? Math.min(250000, Number(this.filters.maxPrice))
+      : 250000;
+
+    this.filters.minPrice = Math.min(minPrice, maxPrice);
+    this.filters.maxPrice = Math.max(minPrice, maxPrice);
     this.updateQueryParams({
       minPrice: this.filters.minPrice,
       maxPrice: this.filters.maxPrice,
@@ -430,12 +455,16 @@ export class ProductListComponent implements OnInit {
   }
   openFilterModal(sub: any) {
     const dialogRef = this.dialog.open(ModelFilterComponent, {
-      width: '400px',
+      width: 'min(420px, calc(100vw - 24px))',
+      maxWidth: 'calc(100vw - 24px)',
+      maxHeight: 'calc(100vh - 24px)',
+      panelClass: 'product-filter-dialog',
       data: {
         categoryTitle: this.categoryTitle,
         subCategories: this.subCategories,
         filters: this.filters,
         subCategoryName: this.subCategoryName,
+        maxPriceLimit: 250000,
         colorOptions: this.colorOptions,
         inStockCount: this.inStockCount,
         outOfStockCount: this.outOfStockCount,
@@ -452,8 +481,9 @@ export class ProductListComponent implements OnInit {
         }
 
         if (result.subCategoryName && this.categoryTitle) {
-          // Include all filters in queryParams
           this.redirectToSubCategory(this.categoryTitle, result.subCategoryName, this.filters);
+        } else {
+          this.updateQueryParams(this.getFilterQueryParams());
         }
       }
     });
@@ -471,15 +501,52 @@ export class ProductListComponent implements OnInit {
   redirectToSubCategory(categoryTitle: string, subName: string, filters?: any) {
     this.router.navigate([`categories/${categoryTitle}/${subName}`], {
       queryParams: {
-        page: 1,
-        inStock: filters?.inStock ?? true,
-        notAvailable: filters?.notAvailable ?? true,
-        minPrice: filters?.minPrice ?? 0,
-        maxPrice: filters?.maxPrice ?? 250000,
-        colors: filters?.colors?.length ? filters.colors.join(',') : null,
-        sizes: filters?.sizes?.length ? filters.sizes.join(',') : null,
+        ...this.getFilterQueryParams(filters),
       },
     });
+  }
+
+  get activeFilterCount(): number {
+    const availabilityFiltered = this.filters.inStock !== this.filters.notAvailable;
+    const priceFiltered = this.filters.minPrice > 0 || this.filters.maxPrice < 250000;
+    return Number(availabilityFiltered)
+      + Number(priceFiltered)
+      + Number(this.filters.discountedOnly)
+      + this.filters.colors.length
+      + this.filters.sizes.length;
+  }
+
+  colorLabel(color: string): string {
+    const key = `productFilter.colorOptions.${color.toLowerCase()}`;
+    const label = this.languageService.t(key);
+    return label === key ? color : label;
+  }
+
+  resetFilters(): void {
+    this.filters = {
+      subCategoryName: null,
+      inStock: true,
+      notAvailable: true,
+      minPrice: 0,
+      maxPrice: 250000,
+      discountedOnly: false,
+      colors: [],
+      sizes: [],
+    };
+    this.updateQueryParams(this.getFilterQueryParams());
+  }
+
+  private getFilterQueryParams(filters: any = this.filters): Record<string, any> {
+    return {
+      page: 1,
+      inStock: filters.inStock,
+      notAvailable: filters.notAvailable,
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+      discountedOnly: filters.discountedOnly,
+      colors: filters.colors?.length ? filters.colors.join(',') : null,
+      sizes: filters.sizes?.length ? filters.sizes.join(',') : null,
+    };
   }
 
 

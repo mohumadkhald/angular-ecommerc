@@ -9,6 +9,10 @@ import { EditUserModalComponent } from '../edit-user-modal/edit-user-modal.compo
 import { CapitalizePipe } from '../../pipe/capitalize.pipe';
 import { ProductService } from '../../service/product.service';
 import { UserService } from '../../service/user.service';
+import { LanguageService } from '../../service/language.service';
+import { MatDialog } from '@angular/material/dialog';
+import { ChangePwdComponent } from '../change-pwd/change-pwd.component';
+import { SetFirstPasswordComponent } from '../set-first-password/set-first-password.component';
 
 @Component({
   selector: 'app-profile-seller',
@@ -23,7 +27,7 @@ export class ProfileSellerComponent implements OnInit {
   visibleProducts: any[] = [];
   productsToShow = 4;
   hasMoreProducts = true;
-  showChangeImageButton = false;
+  uploadingPhoto = false;
 
   @ViewChild('fileInput') fileInput!: ElementRef;
 
@@ -32,8 +36,10 @@ export class ProfileSellerComponent implements OnInit {
     private userService: UserService,
     private router: Router,
     private modalService: NgbModal,
+    private dialog: MatDialog,
     public toastService: ToastService,
-    private productsService: ProductService
+    private productsService: ProductService,
+    public languageService: LanguageService
   ) {}
 
   ngOnInit(): void {
@@ -41,9 +47,10 @@ export class ProfileSellerComponent implements OnInit {
     this.loadProducts();
   }
 
-  loadUserProfile() {
+  loadUserProfile(refresh = false) {
     if (this.authService.isLoggedIn()) {
-      this.userService.loadProfile().subscribe(
+      const profileRequest = refresh ? this.userService.refreshProfile() : this.userService.loadProfile();
+      profileRequest.subscribe(
         (response) => {
           this.user = response;
         },
@@ -57,7 +64,8 @@ export class ProfileSellerComponent implements OnInit {
   loadProducts() {
     this.productsService.getProductsByCreatedBy().subscribe((products) => {
       this.products = products;
-      console.log(this.products);
+      this.visibleProducts = [];
+      this.hasMoreProducts = true;
       this.loadMoreProducts();
     });
   }
@@ -79,6 +87,7 @@ export class ProfileSellerComponent implements OnInit {
     const modalRef = this.modalService.open(AddProductComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'product-add-modal-window',
     });
 
     modalRef.result.then(
@@ -100,31 +109,46 @@ export class ProfileSellerComponent implements OnInit {
 
   onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      const file = input.files[0];
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
       this.uploadImage(file);
     }
   }
 
   uploadImage(file: File) {
-    this.authService.changePhoto(file, this.user.imageUrl).subscribe(
-      (response) => {
+    if (this.uploadingPhoto || !this.user) {
+      return;
+    }
+
+    this.uploadingPhoto = true;
+    this.authService.changePhoto(file, this.user.imageUrl || '').subscribe({
+      next: (response) => {
+        this.uploadingPhoto = false;
+        if (!response) {
+          this.toastService.add('Image upload failed', 'error');
+          return;
+        }
+
         this.toastService.add('Image updated successfully', 'success');
-                // REFRESH PROFILE HERE
         this.userService.refreshProfile().subscribe((updated) => {
-          this.user = updated;
+          if (updated) {
+            this.user = updated;
+          }
         });
       },
-      (error) => {
-        this.toastService.add('Image upload failed', 'success');
-      }
-    );
+      error: () => {
+        this.uploadingPhoto = false;
+        this.toastService.add('Image upload failed', 'error');
+      },
+    });
   }
 
   open(user: any) {
     const modalRef = this.modalService.open(EditUserModalComponent, {
       size: 'lg',
       centered: true,
+      windowClass: 'edit-user-modal-window',
     });
     modalRef.componentInstance.user = user;
     modalRef.result
@@ -132,7 +156,7 @@ export class ProfileSellerComponent implements OnInit {
         (result) => {
           if (result === 'updated') {
             this.toastService.add('User edit success', 'success');
-            this.loadUserProfile(); // Reload user profile after update
+            this.loadUserProfile(true);
           }
         },
         (reason) => {
@@ -142,6 +166,30 @@ export class ProfileSellerComponent implements OnInit {
       .catch((error) => {
         this.toastService.add('User not Updated', 'error');
       });
+  }
+
+  openSetFirstPwd(): void {
+    const dialogRef = this.dialog.open(SetFirstPasswordComponent, {
+      width: '500px',
+      maxWidth: 'calc(100vw - 24px)',
+      data: { email: this.user?.email },
+      panelClass: 'password-dialog-panel',
+    });
+
+    dialogRef.afterClosed().subscribe((passwordSet: boolean) => {
+      if (passwordSet) {
+        this.loadUserProfile(true);
+      }
+    });
+  }
+
+  openChangePwd(): void {
+    this.dialog.open(ChangePwdComponent, {
+      width: '500px',
+      maxWidth: 'calc(100vw - 24px)',
+      data: { email: this.user?.email },
+      panelClass: 'password-dialog-panel',
+    });
   }
 
   redirectToDetails(id: number) {

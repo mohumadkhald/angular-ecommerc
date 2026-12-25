@@ -9,6 +9,7 @@ import {
 import { Router } from '@angular/router';
 import { CategoriesService } from '../../dashboard-service/categories.service';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { ThemeService } from '../../service/theme.service';
 
 @Component({
   selector: 'app-add-category',
@@ -29,7 +30,8 @@ export class AddCategoryComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private categoriesService: CategoriesService,
-    public activeModal: NgbActiveModal
+    public activeModal: NgbActiveModal,
+    public themeService: ThemeService
   ) {}
 
   ngOnInit(): void {

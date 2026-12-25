@@ -1,0 +1,219 @@
+<main class="container mt-4 issues-page" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 issues-header">
+    <div>
+      <h1 class="mb-1 issues-title">
+        <span class="issues-title-icon"><i class="fa fa-triangle-exclamation" aria-hidden="true"></i></span>
+        {{ languageService.t('issues.myIssues') }}
+      </h1>
+      <p class="text-muted mb-0 issues-subtitle">
+        {{ languageService.t('issues.myIssuesDesc') }}
+      </p>
+    </div>
+    <button type="button" class="btn btn-primary issue-report-button" (click)="reportNew()">
+      <i class="fa fa-plus me-1"></i>
+      {{ languageService.t('issues.reportNew') }}
+    </button>
+  </div>
+
+  <div *ngIf="linkedIssueLoading" class="text-center mb-3" role="status">
+    {{ languageService.t('issues.linkedIssueLoading') }}
+  </div>
+  <div *ngIf="linkedIssueLoadFailed" class="alert alert-warning mb-3" role="alert">
+    {{ languageService.t('issues.linkedIssueLoadFailed') }}
+  </div>
+  <section *ngIf="linkedIssue as issue" class="card linked-issue-card mb-4" aria-live="polite">
+    <div class="card-body">
+      <div class="issue-card-heading">
+        <h2>{{ issue.title }}</h2>
+        <span class="badge issue-pill status-pill" [ngClass]="getStatusBadgeClass(issue.status)">
+          {{ getStatusLabel(issue.status) }}
+        </span>
+      </div>
+      <p class="mb-1 text-muted issue-description">{{ issue.description }}</p>
+      <small class="text-muted">{{ issue.createdAt | date: 'short' }}</small>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="row mb-4 issues-stats">
+    <div class="col-md-3 col-6 mb-2">
+      <div class="card text-center border-primary issue-stat-card stat-total">
+        <div class="card-body py-2">
+          <h3 class="mb-0 text-primary">{{ issues.length }}</h3>
+          <small class="text-muted">{{ languageService.t('issues.total') }}</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6 mb-2">
+      <div class="card text-center border-danger issue-stat-card stat-open">
+        <div class="card-body py-2">
+          <h3 class="mb-0 text-danger">{{ openCount }}</h3>
+          <small class="text-muted">{{ languageService.t('issues.status.open') }}</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6 mb-2">
+      <div class="card text-center border-warning issue-stat-card stat-progress">
+        <div class="card-body py-2">
+          <h3 class="mb-0 text-warning">
+            {{ inProgressCount }}
+          </h3>
+          <small class="text-muted">{{ languageService.t('issues.status.in_progress') }}</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6 mb-2">
+      <div class="card text-center border-success issue-stat-card stat-resolved">
+        <div class="card-body py-2">
+          <h3 class="mb-0 text-success">
+            {{ resolvedCount }}
+          </h3>
+          <small class="text-muted">{{ languageService.t('issues.status.resolved') }}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="mb-3 issues-filter">
+    <div class="btn-group btn-group-sm issue-filter-group" role="group" [attr.aria-label]="languageService.t('issues.filterByStatus')">
+      <button
+        type="button"
+        class="btn btn-outline-primary"
+        [class.active]="filterStatus === 'all'"
+        [attr.aria-pressed]="filterStatus === 'all'"
+        (click)="filterStatus = 'all'"
+      >
+        {{ languageService.t('notifications.all') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-danger"
+        [class.active]="filterStatus === 'open'"
+        [attr.aria-pressed]="filterStatus === 'open'"
+        (click)="filterStatus = 'open'"
+      >
+        {{ languageService.t('issues.status.open') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-warning"
+        [class.active]="filterStatus === 'in_progress'"
+        [attr.aria-pressed]="filterStatus === 'in_progress'"
+        (click)="filterStatus = 'in_progress'"
+      >
+        {{ languageService.t('issues.status.in_progress') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-success"
+        [class.active]="filterStatus === 'resolved'"
+        [attr.aria-pressed]="filterStatus === 'resolved'"
+        (click)="filterStatus = 'resolved'"
+      >
+        {{ languageService.t('issues.status.resolved') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [class.active]="filterStatus === 'closed'"
+        [attr.aria-pressed]="filterStatus === 'closed'"
+        (click)="filterStatus = 'closed'"
+      >
+        {{ languageService.t('issues.status.closed') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center py-5 issues-loading" role="status" aria-live="polite">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">{{ languageService.t('common.loading') }}</span>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!loading && filteredIssues.length === 0" class="card text-center py-5 issues-empty">
+    <div class="card-body">
+      <i class="fa fa-inbox fa-3x text-muted mb-3"></i>
+      <h5>{{ languageService.t('issues.noIssues') }}</h5>
+      <p class="text-muted">{{ languageService.t('issues.noIssuesDesc') }}</p>
+      <button type="button" class="btn btn-primary" (click)="reportNew()">
+        <i class="fa fa-plus me-1"></i>
+        {{ languageService.t('issues.reportNew') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Issues List -->
+  <div class="issues-list" *ngIf="!loading && filteredIssues.length > 0">
+    <div
+      *ngFor="let issue of filteredIssues"
+      class="list-group-item issue-card"
+    >
+      <div class="issue-card-content">
+        <div class="issue-card-main">
+          <div class="issue-card-heading">
+            <h2>{{ issue.title }}</h2>
+            <span class="badge issue-pill status-pill" [ngClass]="getStatusBadgeClass(issue.status)">
+              {{ getStatusLabel(issue.status) }}
+            </span>
+            <span class="badge issue-pill severity-pill" [ngClass]="getSeverityBadgeClass(issue.severity)">
+              {{ getSeverityLabel(issue.severity) }}
+            </span>
+          </div>
+          <p class="mb-1 text-muted issue-description">{{ issue.description }}</p>
+          <div class="issue-card-meta">
+            <small class="badge bg-secondary issue-type-pill">
+              {{ getTypeLabel(issue.type) }}
+            </small>
+            <small class="text-muted issue-date">
+              <i class="fa fa-calendar" aria-hidden="true"></i>
+              {{ issue.createdAt | date: 'short' }}
+            </small>
+            <a *ngIf="issue.pageUrl" class="issue-page-link" [href]="issue.pageUrl" target="_blank"
+              rel="noopener noreferrer" dir="ltr">
+              <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i>
+              {{ languageService.t('issues.reportedPage') }}
+              <span>{{ issue.pageUrl }}</span>
+            </a>
+          </div>
+        </div>
+        <div class="issue-actions">
+          <button
+            type="button"
+            class="btn btn-outline-danger issue-delete-button"
+            (click)="deleteIssue(issue)"
+            [attr.aria-label]="languageService.t('common.delete') + ' ' + issue.title"
+            [title]="languageService.t('common.delete')"
+          >
+            <i class="fa fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <nav *ngIf="totalPages > 1" class="d-flex justify-content-center mt-4 issues-pagination"
+    [attr.aria-label]="languageService.t('issues.myIssues')">
+    <ul class="pagination">
+      <li class="page-item" [class.disabled]="page === 0">
+        <button class="page-link" (click)="previousPage()">
+          {{ languageService.t('issues.previous') }}
+        </button>
+      </li>
+      <li class="page-item disabled">
+        <span class="page-link">
+          {{ page + 1 }} / {{ totalPages }}
+        </span>
+      </li>
+      <li class="page-item" [class.disabled]="page >= totalPages - 1">
+        <button class="page-link" (click)="nextPage()">
+          {{ languageService.t('issues.next') }}
+        </button>
+      </li>
+    </ul>
+  </nav>
+</main>

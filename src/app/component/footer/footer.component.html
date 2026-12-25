@@ -1,5 +1,58 @@
-<footer>
-    <div class="container">
-        <p>&copy; 2024 Your E-commerce Store. All rights reserved.</p>
+<footer [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+    <div class="footer-wave">
+        <svg viewBox="0 0 1440 100" preserveAspectRatio="none">
+            <path d="M0,50 C360,100 1080,0 1440,50 L1440,100 L0,100 Z" fill="rgba(255,152,0,0.1)"></path>
+        </svg>
+    </div>
+    <div class="footer-content">
+        <div class="container">
+            <div class="footer-top">
+                <div class="footer-section">
+                    <h3>🛒 Amazon Store</h3>
+                    <p>{{ languageService.t('footer.brandDescription') }}</p>
+                    <div class="social-links">
+                        <a href="#" class="social-icon" title="Facebook">📘</a>
+                        <a href="#" class="social-icon" title="Twitter">🐦</a>
+                        <a href="#" class="social-icon" title="Instagram">📷</a>
+                        <a href="#" class="social-icon" title="YouTube">📺</a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h4>{{ languageService.t('footer.quickLinks') }}</h4>
+                    <ul>
+                        <li><a routerLink="/">🏠 {{ languageService.t('footer.home') }}</a></li>
+                        <li><a routerLink="/categories/Electronics">📱 {{ languageService.t('footer.electronics') }}</a></li>
+                        <li><a routerLink="/cart">🛒 {{ languageService.t('footer.cart') }}</a></li>
+                        <li><a routerLink="/orders">📦 {{ languageService.t('footer.orders') }}</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>{{ languageService.t('footer.customerService') }}</h4>
+                    <ul>
+                        <li><a routerLink="/contact">📞 {{ languageService.t('footer.contactUs') }}</a></li>
+                        <li><a routerLink="/about">ℹ️ {{ languageService.t('footer.aboutUs') }}</a></li>
+                        <li><a href="#">📋 {{ languageService.t('footer.privacyPolicy') }}</a></li>
+                        <li><a href="#">📝 {{ languageService.t('footer.termsAndConditions') }}</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>{{ languageService.t('footer.contactUs') }}</h4>
+                    <ul class="contact-info">
+                        <li>📧 {{ languageService.t('footer.email') }}</li>
+                        <li>📞 {{ languageService.t('footer.phone') }}</li>
+                        <li>📍 {{ languageService.t('footer.location') }}</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; {{ currentYear }} Amazon Store. {{ languageService.t('footer.rightsReserved') }}</p>
+                <div class="payment-methods">
+                    <span>💳 Visa</span>
+                    <span>💳 Mastercard</span>
+                    <span>💳 PayPal</span>
+                    <span>💳 Apple Pay</span>
+                </div>
+            </div>
+        </div>
     </div>
 </footer>

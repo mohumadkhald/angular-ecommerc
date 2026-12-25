@@ -1,5 +1,5 @@
 import { CommonModule, NgFor } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 
 @Component({
   selector: 'app-pagination',
@@ -8,12 +8,16 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
   templateUrl: './pagination.component.html',
   styleUrl: './pagination.component.css'
 })
-export class PaginationComponent {
+export class PaginationComponent implements OnChanges {
   @Input() currentPage: number = 1;
   @Input() totalPages: number[] = [];
   @Output() pageChange = new EventEmitter<number>();
 
   private visiblePageRange: { start: number, end: number } = { start: 1, end: 5 };
+
+  ngOnChanges(): void {
+    this.adjustVisiblePages();
+  }
 
   get visiblePages(): number[] {
     const pages: number[] = [];

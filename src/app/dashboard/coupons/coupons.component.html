@@ -1,0 +1,160 @@
+<div class="coupon-management" [attr.data-mode]="themeService.mode"
+     [style.--theme-accent]="themeService.accentColor" [style.--theme-gradient]="themeService.gradient">
+  <header class="page-heading">
+    <div class="heading-copy">
+      <span class="heading-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+      <div>
+        <p class="heading-eyebrow">{{ languageService.t('dashboard.couponPage.eyebrow') }}</p>
+        <h1>{{ languageService.t('dashboard.couponPage.title') }}</h1>
+        <p class="heading-subtitle">{{ languageService.t('dashboard.couponPage.subtitle') }}</p>
+      </div>
+    </div>
+    <button type="button" class="add-coupon-button" (click)="openAddCoupon()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      {{ languageService.t('dashboard.addCoupon') }}
+    </button>
+  </header>
+
+  <section class="coupon-stats" [attr.aria-label]="languageService.t('dashboard.couponPage.summary')">
+    <article class="stat-card">
+      <span class="stat-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+      <div><span>{{ languageService.t('dashboard.couponPage.total') }}</span><strong>{{ coupons.length }}</strong></div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon--active"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+      <div><span>{{ languageService.t('dashboard.couponPage.active') }}</span><strong>{{ activeCouponsCount }}</strong></div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon--banner"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span>
+      <div><span>{{ languageService.t('dashboard.couponPage.banner') }}</span><strong>{{ bannerCouponsCount }}</strong></div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon--expired"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
+      <div><span>{{ languageService.t('dashboard.couponPage.expired') }}</span><strong>{{ expiredCouponsCount }}</strong></div>
+    </article>
+  </section>
+
+  <section class="coupon-toolbar" [attr.aria-label]="languageService.t('dashboard.couponPage.filters')">
+    <label class="coupon-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" [(ngModel)]="searchQuery"
+             [placeholder]="languageService.t('dashboard.couponPage.searchPlaceholder')"
+             [attr.aria-label]="languageService.t('dashboard.couponPage.searchPlaceholder')">
+      <button *ngIf="searchQuery" type="button" class="clear-search"
+              [attr.aria-label]="languageService.t('dashboard.couponPage.clearSearch')"
+              (click)="searchQuery = ''">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </label>
+    <label class="status-filter">
+      <span>{{ languageService.t('dashboard.couponPage.status') }}</span>
+      <select [(ngModel)]="statusFilter">
+        <option value="ALL">{{ languageService.t('dashboard.couponPage.allStatuses') }}</option>
+        <option value="ACTIVE">{{ languageService.t('dashboard.couponPage.active') }}</option>
+        <option value="INACTIVE">{{ languageService.t('dashboard.couponPage.inactive') }}</option>
+      </select>
+    </label>
+    <button type="button" class="refresh-button" [disabled]="loading" (click)="loadCoupons()">
+      <i class="fa-solid fa-rotate" [class.fa-spin]="loading" aria-hidden="true"></i>
+      <span>{{ languageService.t('dashboard.couponPage.refresh') }}</span>
+    </button>
+  </section>
+
+  <div *ngIf="loading" class="feedback-state" role="status" aria-live="polite">
+    <mat-spinner diameter="38"></mat-spinner>
+    <span>{{ languageService.t('dashboard.couponPage.loading') }}</span>
+  </div>
+
+  <div *ngIf="!loading && loadError" class="feedback-state feedback-state--error" role="alert">
+    <span class="feedback-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+    <h2>{{ languageService.t('dashboard.couponPage.loadFailed') }}</h2>
+    <button type="button" class="retry-button" (click)="loadCoupons()">
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+      {{ languageService.t('dashboard.couponPage.retry') }}
+    </button>
+  </div>
+
+  <div *ngIf="!loading && !loadError && filteredCoupons.length === 0" class="feedback-state empty-state">
+    <span class="feedback-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+    <h2>{{ coupons.length ? languageService.t('dashboard.couponPage.noResults') : languageService.t('dashboard.couponPage.noCoupons') }}</h2>
+    <p>{{ coupons.length ? languageService.t('dashboard.couponPage.noResultsHint') : languageService.t('dashboard.couponPage.noCouponsHint') }}</p>
+    <button *ngIf="coupons.length" type="button" class="retry-button" (click)="clearFilters()">
+      {{ languageService.t('dashboard.couponPage.clearFilters') }}
+    </button>
+    <button *ngIf="!coupons.length" type="button" class="retry-button" (click)="openAddCoupon()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      {{ languageService.t('dashboard.addCoupon') }}
+    </button>
+  </div>
+
+  <section class="coupon-grid" *ngIf="!loading && !loadError && filteredCoupons.length > 0">
+    <article class="coupon-card" *ngFor="let coupon of filteredCoupons">
+      <header class="coupon-card-header">
+        <div class="coupon-code-wrap">
+          <span class="coupon-mark"><i class="fa-solid fa-tag" aria-hidden="true"></i></span>
+          <span class="coupon-code" dir="ltr">{{ coupon.code }}</span>
+        </div>
+        <div class="coupon-badges">
+          <span class="status-badge" [class.status-badge--active]="coupon.isActive"
+                [class.status-badge--inactive]="!coupon.isActive">
+            {{ languageService.t(coupon.isActive ? 'dashboard.couponPage.active' : 'dashboard.couponPage.inactive') }}
+          </span>
+          <span *ngIf="isCouponExpired(coupon)" class="status-badge status-badge--expired">
+            {{ languageService.t('dashboard.couponPage.expired') }}
+          </span>
+          <span class="status-badge" [class.status-badge--banner]="coupon.showOnBanner"
+                [class.status-badge--hidden]="!coupon.showOnBanner">
+            {{ languageService.t(coupon.showOnBanner ? 'dashboard.couponBannerVisible' : 'dashboard.couponBannerHidden') }}
+          </span>
+        </div>
+      </header>
+
+      <div class="coupon-card-body">
+        <p class="coupon-description">{{ coupon.description || languageService.t('dashboard.couponPage.noDescription') }}</p>
+        <div class="discount-callout">
+          <span>{{ languageService.t('dashboard.couponPage.discount') }}</span>
+          <strong>{{ coupon.discountValue | number:'1.0-2' }}<small>{{ coupon.discountType === 'PERCENTAGE' ? '%' : ' USD' }}</small></strong>
+        </div>
+
+        <div class="coupon-details">
+          <div class="detail-item">
+            <span class="detail-label"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>{{ languageService.t('dashboard.couponPage.minimumOrder') }}</span>
+            <strong>{{ coupon.minOrderAmount ? ('$' + (coupon.minOrderAmount | number:'1.2-2')) : '—' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i>{{ languageService.t('dashboard.couponPage.usage') }}</span>
+            <strong>{{ coupon.usedCount }}{{ coupon.usageLimit ? ' / ' + coupon.usageLimit : '' }}</strong>
+          </div>
+          <div class="detail-item detail-item--dates">
+            <span class="detail-label"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ languageService.t('dashboard.couponPage.validPeriod') }}</span>
+            <strong>{{ coupon.startDate | date:'mediumDate' }} – {{ coupon.endDate | date:'mediumDate' }}</strong>
+          </div>
+        </div>
+
+        <div *ngIf="coupon.usageLimit" class="usage-progress" [attr.aria-label]="languageService.t('dashboard.couponPage.usage')">
+          <span [style.width.%]="usageProgress(coupon)"></span>
+        </div>
+      </div>
+
+      <footer class="coupon-actions">
+        <button type="button" class="action-button action-button--banner"
+                [class.action-button--selected]="coupon.showOnBanner" (click)="toggleBannerVisibility(coupon.id)">
+          <i class="fa-solid fa-image" aria-hidden="true"></i>
+          {{ languageService.t(coupon.showOnBanner ? 'dashboard.hideCouponBanner' : 'dashboard.showCouponBanner') }}
+        </button>
+        <button type="button" class="action-button action-button--status" (click)="toggleStatus(coupon.id)">
+          <i class="fa-solid" [ngClass]="coupon.isActive ? 'fa-toggle-on' : 'fa-toggle-off'" aria-hidden="true"></i>
+          {{ languageService.t(coupon.isActive ? 'dashboard.couponPage.deactivate' : 'dashboard.couponPage.activate') }}
+        </button>
+        <button type="button" class="action-button action-button--edit" (click)="openEditCoupon(coupon)">
+          <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+          {{ languageService.t('dashboard.couponPage.edit') }}
+        </button>
+        <button type="button" class="action-button action-button--delete" (click)="deleteCoupon(coupon.id)">
+          <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+          {{ languageService.t('dashboard.couponPage.delete') }}
+        </button>
+      </footer>
+    </article>
+  </section>
+</div>

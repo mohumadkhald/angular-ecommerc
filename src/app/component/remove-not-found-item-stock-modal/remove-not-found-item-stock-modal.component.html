@@ -1,55 +1,55 @@
-<div class="modal-header">
-    <h6 class="modal-title">Remove Items Not Available in Stock</h6>
-    <button type="button" class="close" aria-label="Close" (click)="close()">
+<header class="modal-header">
+    <div>
+        <h2 class="modal-title">{{ languageService.t('cartStock.title') }}</h2>
+        <p class="modal-subtitle">{{ languageService.t('cartStock.description') }}</p>
+    </div>
+    <button type="button" class="close" [disabled]="isSubmitting"
+        [attr.aria-label]="languageService.t('cartStock.close')" (click)="close()">
         &times;
     </button>
-</div>
+</header>
 
-<div class="modal-body">
-    <div *ngIf="productIssues.length">
-        <h3>Issues:</h3>
+<div class="modal-body" [attr.dir]="languageService.isRTL ? 'rtl' : 'ltr'">
+    <p class="stock-modal-intro">{{ languageService.t('cartStock.chooseAction') }}</p>
 
-        <div *ngFor="let issue of productIssues" class="issue">
-
-            <!-- PRODUCT DETAILS -->
-            <div class="issue-item d-flex gap-2 align-items-center mb-2">
-                <img [src]="issue.product.imageUrl"
-                     alt="Product Image"
-                     class="item-image"
-                     style="width: 70px; height: 70px; object-fit: cover; border-radius: 6px;">
-
-                <div class="item-info">
-                    <h3 class="text-primary mb-1"><strong>{{ issue.product.productTitle }}</strong></h3>
-                    <p class="mb-0">Price: ₹{{ issue.product.price }}</p>
-                    <p class="mb-0">Quantity in Cart: {{ issue.product.quantity }}</p>
-                </div>
+    <section *ngFor="let issue of productIssues || []" class="issue">
+        <div class="issue-item d-flex gap-2 align-items-center mb-2" *ngIf="getProductForIssue(issue) as product">
+            <img *ngIf="product.imageUrl" [src]="product.imageUrl"
+                [alt]="product.productTitle || languageService.t('cartStock.productImageAlt')"
+                class="item-image">
+            <div class="item-info">
+                <h3 class="text-primary mb-1"><strong>{{ product.productTitle || issue.title }}</strong></h3>
+                <p class="mb-0">{{ languageService.t('cartStock.cartQuantity') }}: {{ product.quantity }}</p>
+                <p class="mb-0" *ngIf="product.size || product.color">
+                    {{ product.size }}<ng-container *ngIf="product.size && product.color"> · </ng-container>{{ product.color }}
+                </p>
             </div>
-
-            <!-- ISSUE MESSAGE -->
-            <p>{{ issue.message }}</p>
-
-            <!-- QUANTITY DETAILS -->
-            <div class="issue-details mt-2">
-                <p class="text-danger"><strong>Requested:</strong> {{ issue.requestedQuantity }}</p>
-                <p class="text-success"><strong>Available:</strong> {{ issue.availableQuantity }}</p>
-            </div>
-
-            <hr>
         </div>
-    </div>
+        <h3 *ngIf="!getProductForIssue(issue)" class="text-primary mb-1">{{ issue.title }}</h3>
+        <p class="stock-quantity-message">
+            {{ languageService.tWithParams('cartStock.quantityDetails', {
+                requested: '' + issue.requestedQuantity,
+                available: '' + issue.availableQuantity
+            }) }}
+        </p>
+        <p class="stock-availability" [class.stock-empty]="isOutOfStock(issue)">
+            {{ languageService.t(isOutOfStock(issue) ? 'cartStock.outOfStock' : 'cartStock.limitedStock') }}
+        </p>
+    </section>
+
+    <p *ngIf="!canOrderWithAvailableStock" class="stock-empty-notice" role="alert">
+        {{ languageService.t('cartStock.noAvailableItems') }}
+    </p>
 </div>
 
-<div class="modal-footer">
-    <button type="button"
-            class="btn btn-primary"
-            (click)="takeAvailable()">
-        Make Order With Available Quantity
+<footer class="modal-footer">
+    <button *ngIf="canOrderWithAvailableStock" type="button" class="btn btn-primary"
+        [disabled]="isSubmitting" (click)="takeAvailable()">
+        {{ languageService.t(isSubmitting ? 'cartStock.processing' : 'cartStock.takeAvailable') }}
     </button>
 
-    <button *ngIf="numItems > productIssues.length"
-            type="button"
-            class="btn btn-danger"
-            (click)="removeItems()">
-        Remove These Items from Order
+    <button *ngIf="canOrderWithoutUnavailableItems" type="button" class="btn btn-danger"
+        [disabled]="isSubmitting" (click)="removeItems()">
+        {{ languageService.t(isSubmitting ? 'cartStock.processing' : 'cartStock.withoutUnavailable') }}
     </button>
-</div>
+</footer>

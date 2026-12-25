@@ -44,6 +44,41 @@
   cursor: pointer;
 }
 
+/* --- WISHLIST BUTTON --- */
+.wishlist-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 18px;
+  color: #999;
+}
+
+.wishlist-btn:hover {
+  transform: scale(1.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  color: #e53935;
+}
+
+.wishlist-btn.active {
+  color: #e53935;
+}
+
+.wishlist-btn.active:hover {
+  color: #c62828;
+}
+
 /* --- BADGES --- */
 .discount-badge {
   position: absolute;
@@ -381,4 +416,40 @@
   .quantity-input {
     width: 55px;
   }
+}
+
+/* ================= RTL SUPPORT ================= */
+[dir="rtl"] .wishlist-btn {
+  right: auto;
+  left: 12px;
+}
+
+[dir="rtl"] .discount-badge {
+  left: auto;
+  right: 12px;
+}
+
+[dir="rtl"] .stock-status {
+  left: auto;
+  right: 12px;
+}
+
+[dir="rtl"] .product-title {
+  text-align: right;
+}
+
+[dir="rtl"] .price-info {
+  text-align: right;
+}
+
+[dir="rtl"] .quantity-row {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .bottom-row {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .error-message {
+  text-align: right;
 } 
