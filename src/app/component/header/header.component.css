@@ -1891,7 +1891,7 @@ button.dropdown-item {
 }
 
 .nav-right {
-  gap: 3px;
+  gap: 5px;
 }
 
 .ind,
@@ -2079,7 +2079,7 @@ button.dropdown-item {
   }
 
   .nav-right {
-    gap: 2px;
+    gap: 4px;
   }
 
   .ind,
@@ -2192,7 +2192,7 @@ button.dropdown-item {
   }
 
   .nav-right {
-    gap: 1px;
+    gap: 3px;
   }
 
   .wishlist,
