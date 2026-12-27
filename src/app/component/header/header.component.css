@@ -1738,6 +1738,41 @@ button.dropdown-item {
   order: 6;
 }
 
+@media (max-width: 768px) {
+  .nav-right > .cart {
+    order: 6;
+  }
+
+  .nav-right > .sign {
+    order: 7;
+    min-height: 40px;
+    padding: 5px 8px;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+  }
+
+  .hello,
+  .account-bottom {
+    display: none;
+  }
+
+  .account-top {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .user-icon {
+    font-size: 16px;
+  }
+
+  .cart {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
 .nav[dir="rtl"] .address-trigger,
 .nav[dir="rtl"] .account-top,
 .nav[dir="rtl"] .account-bottom,
