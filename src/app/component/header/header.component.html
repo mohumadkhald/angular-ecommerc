@@ -11,6 +11,7 @@
 
       <div class="address-picker">
         <button type="button" class="address address-trigger hover" (click)="toggleAddressPicker()"
+          [attr.aria-label]="languageService.t('header.selectAddress')"
           [attr.aria-expanded]="addressPickerOpen" aria-haspopup="dialog">
           <i class="fa-solid fa-location-dot"></i>
           <span class="address-copy">
@@ -112,6 +113,7 @@
       <div #usernameContainer class="sign hover" [class.active-icon]="isAccountRouteActive()">
 
         <div class="signin no-login account-box" [routerLink]="!auth() ? ['/auth/register'] : null"
+          [attr.aria-label]="languageService.t(auth() ? 'header.account' : 'header.signIn')"
           role="button" [attr.tabindex]="auth() ? 0 : null"
           [attr.aria-expanded]="auth() ? menuVisible : null"
           (click)="auth() && toggleMenu(!menuVisible)"
